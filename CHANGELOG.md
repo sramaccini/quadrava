@@ -12,6 +12,12 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Changed
+
+- The reference BFF moves to authz-library 2.8.0: `GET /authz/roles?app=` answers from the session with the roles of
+  the user, the base roles first with their labels from `quadrava.bff.roles`, as the authorization contract 0.2.0 says
+  (ADR-28). Building `reference/` needs the 2.8.0 package from GitHub Packages.
+
 ## [0.35.0] - 2026-11-28
 
 ### Added

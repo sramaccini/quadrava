@@ -174,7 +174,7 @@ class ApiForwardingTest {
         MockHttpSession session = new MockHttpSession();
         Instant now = Instant.now();
         session.setAttribute(SessionContext.ATTRIBUTE, new SessionContext(r.username(), "Ada Lovelace", r.email(), r.tenantId(),
-                r.tenants(), r.roles(), r.permissions(), now, now.plusSeconds(3600), r.operationalRoles(), r.currentRole()));
+                r.tenants(), r.roles(), r.permissions(), now, now.plusSeconds(3600), r.operationalRoles(), r.currentRole(), r.baseRoles()));
         return session;
     }
 
@@ -243,6 +243,15 @@ class ApiForwardingTest {
         // A user who is not in the configuration cannot sign in.
         assertThatThrownBy(() -> resolver.resolve("mallory", null)).isInstanceOf(UserNotAuthorizedException.class);
         // The services behind the routes are not asked: the permissions are answered by the BFF.
+        assertThat(received).isEmpty();
+    }
+
+    @Test
+    void theRolesOfTheUserHaveTheLabelsOfTheConfigurationBaseRolesFirst() throws Exception {
+        mvc.perform(get("/authz/roles").queryParam("app", "demo").session(signedIn("grace")))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[{\"id\":\"user\",\"label\":\"User\",\"base\":true},{\"id\":\"operator\",\"label\":\"Operator\",\"base\":false},"
+                        + "{\"id\":\"manager\",\"label\":\"Manager\",\"base\":false}]", org.springframework.test.json.JsonCompareMode.STRICT));
         assertThat(received).isEmpty();
     }
 

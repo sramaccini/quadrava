@@ -74,7 +74,9 @@ public class ConfiguredAuthorization implements AuthorizationResolver {
                 .filter(role -> active == null || isBase(role) || role.equals(active))
                 .forEach(role -> permissions.addAll(properties.rolePermissions().getOrDefault(role, List.of())));
         List<SessionContext.Role> offeredRoles = operational.stream().map(role -> new SessionContext.Role(role, label(role))).toList();
-        return new Resolved(username, null, tenant, offered, List.copyOf(roles), List.copyOf(permissions), offeredRoles, current);
+        // The base roles with their labels, for GET /authz/roles (authz-library 2.8.0): they always hold, next to the active one.
+        List<SessionContext.Role> baseRoles = roles.stream().filter(this::isBase).map(role -> new SessionContext.Role(role, label(role))).toList();
+        return new Resolved(username, null, tenant, offered, List.copyOf(roles), List.copyOf(permissions), offeredRoles, current, baseRoles);
     }
 
     private boolean isBase(String role) {
