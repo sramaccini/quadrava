@@ -123,4 +123,36 @@ describe('activity feed (comments with kindField)', () => {
     await plainFeed.until(() => plainFeed.el.querySelectorAll('lc-comments article').length === 5, 'feed');
     expect(plainFeed.el.querySelector('lc-comments .feed-bar')).toBeNull();
   });
+
+  it('a work log with steps of its own: Edit and Delete run them with the row, comments keep the text box', async () => {
+    const h = await renderScreen({
+      components: [
+        {
+          ...feed,
+          filters: false,
+          orderToggle: false,
+          onEdit: [{ toast: "{{ 'comment ' + text }}" }],
+          onDelete: [{ toast: 'comment deleted' }],
+          workLog: { onEdit: [{ toast: "{{ 'edit log of ' + string(row.minutes) }}" }], onDelete: [{ toast: "{{ 'delete log of ' + string(row.minutes) }}" }] },
+        } as NodeDefinition,
+      ],
+      dataSources,
+      respond: () => rows,
+    });
+    await h.until(() => h.el.querySelectorAll('lc-comments article').length === 5, 'feed');
+    const tools = (index: number): HTMLButtonElement[] => [...h.el.querySelectorAll('lc-comments article')[index].querySelectorAll<HTMLButtonElement>('.tools button')];
+    // Newest first: the work log, three changes (no buttons), the comment.
+    expect(tools(0).map((b) => plain(b.textContent))).toEqual(['Edit', 'Delete']);
+    expect(tools(1)).toEqual([]);
+    tools(0)[0].click();
+    await h.until(() => h.toasts.length === 1 && !tools(0)[1].disabled, 'the steps of Edit');
+    expect(h.el.querySelector('lc-comments article textarea')).toBeNull();
+    tools(0)[1].click();
+    await h.until(() => h.toasts.length === 2 && !tools(4)[0].disabled, 'the steps of Delete');
+    expect(h.toasts).toEqual(['edit log of 150', 'delete log of 150']);
+    // The comment keeps the text box of onEdit.
+    tools(4)[0].click();
+    await h.until(() => !!h.el.querySelectorAll('lc-comments article')[4].querySelector('textarea'), 'the text box');
+    expect(h.reports).toEqual([]);
+  });
 });

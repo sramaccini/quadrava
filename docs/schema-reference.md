@@ -353,7 +353,7 @@
 | `order` | `asc`, `desc` | Order of the comments by date: oldest first, the newest next to the box for writing (asc, default), or newest first (desc). |
 | `kindField` | text | Field of the row that says what it is, for a feed of activity that mixes comments, changes and work: the rows whose value is the kind of changes or of workLog are drawn as those, every other row is a comment. |
 | `changes` | object | Rows that record the change of a field, drawn as a line: «Luca Bianchi changed Status from To do to In progress». They have no Edit or Delete buttons. Needs kindField. |
-| `workLog` | object | Rows that record time spent, drawn as a line «Anna Rossi logged 2 hr 30 min» with the text of the row, if any, under it. They have the Edit and Delete buttons as comments. Needs kindField. |
+| `workLog` | object | Rows that record time spent, drawn as a line «Anna Rossi logged 2 hr 30 min» with the text of the row, if any, under it. They have the Edit and Delete buttons as comments, or steps of their own with onEdit and onDelete. Needs kindField. |
 | `filters` |  | Chips above the feed that show only some rows, filtered in the page. true gives All, Comments and, when the feed has them, History (changes) and Work log; a list gives the chips of the screen, in order, each with its label and the values of kindField it shows (all rows without kinds). The first chip is chosen at the start. Needs kindField. (no chips if absent) |
 | `orderToggle` | yes/no | A button above the feed with which the user turns the order between newest first and oldest first; it starts from order. (false if absent) |
 | `orderBind` | state path | State where the order chosen with orderToggle is kept (asc or desc), so that the screen can read it or keep it while it is open. |

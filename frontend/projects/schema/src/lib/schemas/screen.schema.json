@@ -3542,9 +3542,17 @@
                     "type": "string",
                     "minLength": 1,
                     "description": "Field of the row with the time spent, in minutes (minutes if absent)."
+                  },
+                  "onEdit": {
+                    "$ref": "#/$defs/steps",
+                    "description": "Steps run by the Edit button of a work log, with the row in row, instead of the text box of a comment: for example a view step with the form of the time logged. The button follows editIf. (the text box with the onEdit of the node if absent)"
+                  },
+                  "onDelete": {
+                    "$ref": "#/$defs/steps",
+                    "description": "Steps run by the Delete button of a work log, with the row in row, instead of the onDelete of the node. The button follows deleteIf. (the onDelete of the node if absent)"
                   }
                 },
-                "description": "Rows that record time spent, drawn as a line «Anna Rossi logged 2 hr 30 min» with the text of the row, if any, under it. They have the Edit and Delete buttons as comments. Needs kindField."
+                "description": "Rows that record time spent, drawn as a line «Anna Rossi logged 2 hr 30 min» with the text of the row, if any, under it. They have the Edit and Delete buttons as comments, or steps of their own with onEdit and onDelete. Needs kindField."
               },
               "filters": {
                 "description": "Chips above the feed that show only some rows, filtered in the page. true gives All, Comments and, when the feed has them, History (changes) and Work log; a list gives the chips of the screen, in order, each with its label and the values of kindField it shows (all rows without kinds). The first chip is chosen at the start. Needs kindField. (no chips if absent)",

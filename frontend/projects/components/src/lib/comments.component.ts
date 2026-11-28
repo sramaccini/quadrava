@@ -125,12 +125,12 @@ interface Chip {
                     @if (c.text) {
                       <lc-markdown [source]="c.text" />
                     }
-                    @if (canEdit(c.row) || canDelete(c.row)) {
+                    @if (canEdit(c) || canDelete(c)) {
                       <div class="tools">
-                        @if (canEdit(c.row)) {
+                        @if (canEdit(c)) {
                           <button nz-button nzType="link" type="button" [attr.data-edit]="$index" [disabled]="sending()" (click)="edit(c)">{{ i18n.t('lc.commentEdit') }}</button>
                         }
-                        @if (canDelete(c.row)) {
+                        @if (canDelete(c)) {
                           <button nz-button nzType="link" nzDanger type="button" [disabled]="sending()" (click)="remove(c)">{{ i18n.t('lc.commentDelete') }}</button>
                         }
                       </div>
@@ -289,12 +289,26 @@ export class CommentsComponent {
     return prefix && raw ? this.i18n.t(`${prefix}.${field}.${raw}`, {}, raw) : raw;
   }
 
-  protected canEdit(row: Row): boolean {
-    return !!this.node().onEdit?.length && this.allowed(this.node().editIf, { row });
+  protected canEdit(item: ThreadComment): boolean {
+    return !!this.editSteps(item)?.length && this.allowed(this.node().editIf, { row: item.row });
   }
 
-  protected canDelete(row: Row): boolean {
-    return !!this.node().onDelete?.length && this.allowed(this.node().deleteIf, { row });
+  protected canDelete(item: ThreadComment): boolean {
+    return !!this.deleteSteps(item)?.length && this.allowed(this.node().deleteIf, { row: item.row });
+  }
+
+  /** The steps of Edit: those of `workLog` for a work log that has them, else the text box with `onEdit`. */
+  private editSteps(item: ThreadComment): CommentsNode['onEdit'] {
+    return this.ownWorkLog(item, 'onEdit') ?? this.node().onEdit;
+  }
+
+  private deleteSteps(item: ThreadComment): CommentsNode['onDelete'] {
+    return this.ownWorkLog(item, 'onDelete') ?? this.node().onDelete;
+  }
+
+  private ownWorkLog(item: ThreadComment, name: 'onEdit' | 'onDelete'): CommentsNode['onEdit'] | undefined {
+    const steps = item.kind === 'worklog' ? this.node().workLog?.[name] : undefined;
+    return steps?.length ? steps : undefined;
   }
 
   /** A condition with the comment in `row`; absent means yes, an error means no. */
@@ -336,6 +350,12 @@ export class CommentsComponent {
   }
 
   protected edit(comment: ThreadComment): void {
+    // A work log with steps of its own: they open the form of the screen, with the row; the outcome is theirs to say.
+    const own = this.ownWorkLog(comment, 'onEdit');
+    if (own) {
+      if (!this.sending()) void this.run(own, { row: comment.row });
+      return;
+    }
     this.editDraft.set(comment.text);
     this.editing.set(comment.row);
     this.focus(`[id="${this.boxId}-edit"]`);
@@ -358,18 +378,22 @@ export class CommentsComponent {
 
   protected async remove(comment: ThreadComment): Promise<void> {
     if (this.sending()) return;
-    await this.run(this.node().onDelete, { row: comment.row }, 'lc.commentDeleted');
+    const own = this.ownWorkLog(comment, 'onDelete');
+    await (own ? this.run(own, { row: comment.row }) : this.run(this.node().onDelete, { row: comment.row }, 'lc.commentDeleted'));
   }
 
-  /** Runs the steps with the variables given; when they succeed the outcome is announced and the people chosen forgotten. */
-  private async run(steps: CommentsNode['onPost'], variables: Scope, done: string): Promise<boolean> {
+  /**
+   * Runs the steps with the variables given; when they succeed the people chosen are forgotten and the outcome, when
+   * given, is announced.
+   */
+  private async run(steps: CommentsNode['onPost'], variables: Scope, done?: string): Promise<boolean> {
     this.sending.set(true);
     this.announcement.set('');
     const ok = await runSteps(this.runtime(), steps ?? [], { ...this.scope(), ...variables });
     this.sending.set(false);
     if (ok) {
       this.chosen.clear();
-      this.announcement.set(this.i18n.t(done));
+      if (done) this.announcement.set(this.i18n.t(done));
     }
     return ok;
   }

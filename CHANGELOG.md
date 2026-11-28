@@ -12,6 +12,12 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- `workLog.onEdit` and `workLog.onDelete` on `comments`: the Edit and Delete buttons of a work log in the activity
+  feed run steps of the screen with the row in `row` (for example a window with the form of the time logged), instead
+  of the text box of a comment, which could not save a work log without text.
+
 ### Changed
 
 - The `focus` step on a `comments` node puts the cursor in its writing box (also as `field: "text"`) instead of the

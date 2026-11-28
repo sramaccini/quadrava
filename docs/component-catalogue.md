@@ -953,7 +953,18 @@ service returns one list with comments, changes of fields and time logged, and `
   `fieldKey` (`issue.fields.status`) and the values with `valueKey`, the field and the value (`values.status.done`),
   the text as it is when there is no translation. A change has no buttons. A row of the kind of `workLog` (`worklog`)
   is time spent: «logged 2 hrs 30 mins» from `minutesField` (`minutes`), in the language of the user, with the text
-  of the row under it and the Edit and Delete buttons of the comments. Every other row is a comment.
+  of the row under it and the Edit and Delete buttons of the comments. A work log is more than its text: with
+  `workLog.onEdit` its Edit button runs those steps, with the row in `row`, instead of opening the text box, for
+  example a `view` step with the form of the time logged (time spent, start, remaining, description);
+  `workLog.onDelete` does the same for Delete. The buttons still follow `editIf` and `deleteIf`, and the outcome is
+  for the steps to say. Every other row is a comment.
+
+  ```json
+  "workLog": { "minutesField": "minutes",
+               "onEdit": [ { "view": { "title": "Log work", "components": [ … ] } }, { "refresh": "activity" } ],
+               "onDelete": [ { "confirm": "Delete this work log?" }, { "call": "deleteWorkLog", "args": { "id": "{{ row.id }}" } },
+                             { "refresh": "activity" } ] }
+  ```
 - **Chips** (`filters`): `true` gives All, Comments and, for the kinds the feed has, History and Work log. A list gives
   the chips of the screen, in order, with their labels and the values of `kindField` each one shows (all rows without
   `kinds`), for kinds of its own such as attachments:
