@@ -3,8 +3,8 @@ name: Release
 # A version of Quadrava (ADR-20), started by pushing a «v*» tag such as v0.1.0. The checks of CI run first; then the tag
 # must match the version of the packages and have its section in CHANGELOG.md; then the runtime image is published on
 # GitHub Container Registry, the CLI and the five libraries on GitHub Packages (npm, ADR-21), and the GitHub release is
-# created with the notes of the changelog, the web build of the runtime and the SBOM. Last, the CLI goes to npmjs as
-# @logicwarez/quadrava-cli, which installs without a token.
+# created with the notes of the changelog, the web build of the runtime and the SBOM. Last, when the repository variable
+# NPMJS_CLI is true, the CLI goes to npmjs as @logicwarez/quadrava-cli, which installs without a token.
 
 on:
   push:
@@ -123,6 +123,8 @@ jobs:
   npmjs:
     name: CLI on npmjs
     needs: release
+    # Off until the package exists on npmjs with this workflow as its trusted publisher (ADR-20, amendment).
+    if: vars.NPMJS_CLI == 'true'
     runs-on: ubuntu-latest
     # Trusted publishing (OIDC): npmjs accepts this workflow for @logicwarez/quadrava-cli, with no token among the
     # secrets, and attaches the provenance of the build.

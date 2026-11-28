@@ -344,10 +344,10 @@ docker run -p 8080:8080 -e QUADRAVA_REGISTRY_APP=invoicing -e QUADRAVA_NAVIGATIO
 
 All the variables, the mounted `runtime-config.json` and the ways to keep one origin with the BFF: [docker/runtime/README.md](docker/runtime/README.md). What changed between versions: [CHANGELOG.md](CHANGELOG.md).
 
-A project checks itself in its own CI with the **Quadrava CLI**, published with every version on GitHub Packages from 0.2.0 and on npmjs as `@logicwarez/quadrava-cli` from 0.35.0 (no token to install it): `quadrava validate` applies the checks of the runtime (schemas, references, CEL expressions, translations), `quadrava publish` publishes the project in a registry ([frontend/projects/cli/README.md](frontend/projects/cli/README.md)).
+A project checks itself in its own CI with the **Quadrava CLI**, published with every version on GitHub Packages from 0.2.0: `quadrava validate` applies the checks of the runtime (schemas, references, CEL expressions, translations), `quadrava publish` publishes the project in a registry ([frontend/projects/cli/README.md](frontend/projects/cli/README.md)).
 
 ```bash
-npx @logicwarez/quadrava-cli@0.35.0 validate my-project
+npx @sramaccini/quadrava-cli@0.2.0 validate my-project
 ```
 
 ## Testing
