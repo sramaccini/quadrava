@@ -49,6 +49,23 @@ export function parseIsoDateTime(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** An instant with its offset or `Z` (`2026-11-28T09:30:00+01:00`) → `Date`, or `null` if the text is not one. */
+export function parseIsoInstant(value: unknown): Date | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** `Date` → `YYYY-MM-DDTHH:mm:ss±hh:mm`: the time in the zone of the browser, with its offset. */
+export function toIsoInstant(date: Date | null): string | null {
+  if (!date) return null;
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const offset = -date.getTimezoneOffset();
+  const sign = offset < 0 ? '-' : '+';
+  const abs = Math.abs(offset);
+  return `${toIsoDateTime(date)}:${pad(date.getSeconds())}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+}
+
 /** `Date` → `YYYY-MM-DDTHH:mm` (local time, without time zone). */
 export function toIsoDateTime(date: Date | null): string | null {
   if (!date) return null;

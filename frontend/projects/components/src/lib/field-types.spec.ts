@@ -2,7 +2,7 @@ import { I18n } from 'core';
 import type { NodeDefinition } from 'schema';
 import { plain, renderScreen, type ScreenHarness } from './screen-testing';
 import { openSelect, stubViewportHeight } from './select-testing';
-import { parseIsoDateTime, toIsoDateTime } from './shared';
+import { parseIsoDateTime, parseIsoInstant, toIsoDateTime, toIsoInstant } from './shared';
 
 describe('new field types', () => {
   let restore: () => void;
@@ -37,6 +37,35 @@ describe('new field types', () => {
     expect(toIsoDateTime(date)).toBe('2026-10-07T14:30');
     expect(parseIsoDateTime('2026-10-07')).toBeNull();
     expect(parseIsoDateTime('today')).toBeNull();
+  });
+
+  it('date and time with zone: an instant with its offset or Z, written in the zone of the browser with its offset', () => {
+    const instant = parseIsoInstant('2026-10-07T12:30:00Z');
+    expect(instant?.getTime()).toBe(Date.UTC(2026, 9, 7, 12, 30));
+    expect(parseIsoInstant('2026-10-07T14:30:00+02:00')?.getTime()).toBe(instant?.getTime());
+    expect(parseIsoInstant('2026-10-07T12:30')).toBeNull();
+    const written = toIsoInstant(instant)!;
+    // The local time and the offset of the browser, whatever zone the tests run in: the same instant.
+    expect(written).toMatch(/^2026-10-0[67]T\d{2}:\d{2}:00[+-]\d{2}:\d{2}$/);
+    expect(written.slice(0, 16)).toBe(toIsoDateTime(instant));
+    expect(new Date(written).getTime()).toBe(instant?.getTime());
+  });
+
+  it('a datetime field with zone offset shows the instant in the zone of the browser; a local one ignores it', async () => {
+    const zoned: NodeDefinition = {
+      type: 'form',
+      initial: { start: '2026-10-07T12:30:00Z', local: '2026-10-07T12:30:00Z' },
+      fields: [
+        { name: 'start', type: 'datetime', label: 'Start', zone: 'offset' },
+        { name: 'local', type: 'datetime', label: 'Local' },
+      ],
+    };
+    const h = await renderScreen({ components: [zoned] });
+    const [start, local] = [...h.el.querySelectorAll<HTMLInputElement>('nz-date-picker input')];
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    const at = new Date(Date.UTC(2026, 9, 7, 12, 30));
+    expect(start.value).toBe(`${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);
+    expect(local.value).toBe('');
   });
 
   const form: NodeDefinition = {

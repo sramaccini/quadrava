@@ -142,13 +142,19 @@ Every row has a button that opens below it an area with the nodes of `expand.com
 | Type | Value | Notes |
 | --- | --- | --- |
 | `textarea` | text | `rows` (visible rows, 2 to 20) |
-| `datetime` | `YYYY-MM-DDTHH:mm` (local time) | date picker with time |
+| `datetime` | `YYYY-MM-DDTHH:mm` (local time); with `zone: "offset"` an instant, `YYYY-MM-DDTHH:mm:ss±hh:mm` | date picker with time |
 | `radio` | one of the values of `options` | radio buttons, translated with `optionKey` |
 | `switch` | `true` / `false` | switch |
 | `multiselect` | list of values from `options` | becomes a list parameter in filters |
 | `tags` | list of free texts | `options` and `suggest` only suggest; becomes a list parameter in filters |
 
 They work in the form and, where it makes sense, in the filter bar (`switch`, `multiselect`, `tags`, `datetime`, `radio`; there `textarea` behaves like `text`).
+
+A `datetime` is the time as written, with no zone: right for an appointment at the office, wrong for the start of a
+work log that colleagues in other countries read. With `zone: "offset"` the field holds an instant: it reads a value
+with an offset or `Z` (`2026-10-07T12:30:00Z`), shows it in the time zone of the browser (14:30 in Rome) and sends
+it with the offset of the browser (`2026-10-07T14:30:00+02:00`), so the service knows the instant. The date limits
+and `after` / `before` compare such values as instants. In the showcase «Fields», «Pickup» is one.
 
 **A value outside the options.** When the value of a `select`, `multiselect` or `radio` field is not among its `options` (for example a status a service added, `triage` where the options are `open` and `closed`), it is shown as it is, after the options, translated with `optionKey` like them (`values.status.triage`) or else as the value itself, instead of an empty field. The user can keep it or choose an option; the service checks the value anyway.
 

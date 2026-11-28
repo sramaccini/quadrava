@@ -73,6 +73,13 @@
               "tooltip": "{{ t('showcase_fields.date_and_time_in_local_time', 'Date and time, in local time') }}"
             },
             {
+              "name": "pickup",
+              "type": "datetime",
+              "zone": "offset",
+              "label": "{{ t('showcase_fields.pickup', 'Pickup') }}",
+              "tooltip": "{{ t('showcase_fields.an_instant_with_your_offset', 'An instant: shown in your time zone and sent with its offset, such as +01:00') }}"
+            },
+            {
               "name": "priority",
               "type": "radio",
               "label": "{{ t('showcase_fields.priority', 'Priority') }}",

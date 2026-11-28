@@ -222,6 +222,8 @@ export interface FieldDefinition {
   maxSizeKb?: number;
   /** For `file`: several files, each uploaded on its own; the value is their list. */
   multiple?: boolean;
+  /** For `datetime`: `local` (default), the time as written, or `offset`, an instant with the offset of the browser. */
+  zone?: 'local' | 'offset';
   /** For `file`: a button (default) or a drop zone, with the label as the text of its button; for text in an inline form: a heading. */
   display?: 'button' | 'dropzone' | 'heading';
   /** For `file` shown as dropzone: a short text under the button. */

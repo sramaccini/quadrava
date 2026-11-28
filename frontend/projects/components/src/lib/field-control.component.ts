@@ -16,7 +16,7 @@ import { TagsFieldComponent } from './tags-field.component';
 import { RepeaterComponent } from './repeater.component';
 import { RichTextEditorComponent } from './rich-text-editor.component';
 import { SuggestInputComponent } from './suggest-input.component';
-import { parseIsoDate, parseIsoDateTime, toIsoDate, toIsoDateTime } from './shared';
+import { parseIsoDate, parseIsoDateTime, parseIsoInstant, toIsoDate, toIsoDateTime, toIsoInstant } from './shared';
 
 /** Sizes of an input (`width`), changed by the theme with `--lc-field-width-xs` … `-l`. */
 const FIELD_WIDTHS: Record<Exclude<FieldWidth, 'full'>, string> = { xs: '6rem', s: '10rem', m: '18rem', l: '28rem' };
@@ -282,7 +282,12 @@ export class FieldControlComponent {
   protected readonly revealed = signal(false);
 
   /** Dates and lists computed once per value: a new object at every render would make the control rewrite itself continuously (NG0103). */
-  protected readonly date = computed(() => (this.field().type === 'date' ? parseIsoDate(this.value()) : parseIsoDateTime(this.value())));
+  /** The value as a date; with `zone: "offset"` an instant with its offset, shown in the zone of the browser. */
+  protected readonly date = computed(() => {
+    const value = this.value();
+    if (this.field().type === 'date') return parseIsoDate(value);
+    return (this.field().zone === 'offset' ? parseIsoInstant(value) : null) ?? parseIsoDateTime(value);
+  });
   protected readonly list = computed(() => {
     const value = this.value();
     return Array.isArray(value) ? value.map(String) : [];
@@ -372,6 +377,6 @@ export class FieldControlComponent {
   }
 
   protected toIsoTime(date: Date | null): string | null {
-    return toIsoDateTime(date);
+    return this.field().zone === 'offset' ? toIsoInstant(date) : toIsoDateTime(date);
   }
 }

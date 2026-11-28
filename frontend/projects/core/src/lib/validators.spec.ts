@@ -58,6 +58,15 @@ describe('built-in validators', () => {
     expect(run('maxDate', '2027-01-01T00:00', { maxDate: '2026-12-31' })).not.toBeNull();
   });
 
+  it('dates with a zone: accepted, and two times compared as instants', () => {
+    expect(run('maxDate', '2026-12-31T18:00:00+01:00', { maxDate: '2026-12-31' })).toBeNull();
+    expect(run('minDate', '2026-12-31T18:00:00Z', { minDate: '2027-01-01' })).not.toBeNull();
+    // 10:00 in Rome is before 10:00 in London, though the text says the same time.
+    expect(run('after', '2026-10-07T10:00:00+00:00', { after: 'start' }, { start: '2026-10-07T10:00:00+02:00' })).toBeNull();
+    expect(run('before', '2026-10-07T10:00:00+02:00', { before: 'end' }, { end: '2026-10-07T09:00:00Z' })).toBeNull();
+    expect(run('before', '2026-10-07T12:00:00+02:00', { before: 'end' }, { end: '2026-10-07T09:00:00Z' })).not.toBeNull();
+  });
+
   it('across fields: sameAs, after, before with the label of the other field', () => {
     expect(run('sameAs', 'a@b.it', { sameAs: 'email' }, { email: 'a@b.it' })).toBeNull();
     expect(run('sameAs', 'a@b.it', { sameAs: 'email' }, { email: 'x@b.it' })).toEqual({ params: { field: '«email»' } });

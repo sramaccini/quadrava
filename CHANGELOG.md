@@ -14,6 +14,10 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ### Added
 
+- `zone: "offset"` on a `datetime` field: an instant instead of a time without zone. The field reads a value with an
+  offset or `Z`, shows it in the time zone of the browser and sends `YYYY-MM-DDTHH:mm:ss±hh:mm`; the date limits and
+  `after` / `before` compare such values as instants.
+
 - `workLog.onEdit` and `workLog.onDelete` on `comments`: the Edit and Delete buttons of a work log in the activity
   feed run steps of the screen with the row in `row` (for example a window with the form of the time logged), instead
   of the text box of a comment, which could not save a work log without text.

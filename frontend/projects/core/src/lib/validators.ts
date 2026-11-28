@@ -73,7 +73,8 @@ function textParam(params: Readonly<Record<string, unknown>>, name: string): str
   return text;
 }
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+const ZONED = /(Z|[+-]\d{2}:\d{2})$/;
 
 const RELATIVE_DATE = /^today(?:([+-])(\d{1,4})([dwmy]))?$/;
 
@@ -113,8 +114,16 @@ function dateParam(params: Readonly<Record<string, unknown>>, name: string): str
   return date;
 }
 
-/** Compares two ISO dates, also of different precision (a day against a day and time): on the common part. */
+/**
+ * Compares two ISO dates, also of different precision (a day against a day and time): on the common part. Two times
+ * of which one has a zone (`datetime` with `zone: "offset"`) are compared as instants, the other read as local time.
+ */
 function compareDates(a: string, b: string): number {
+  if (a.length > 10 && b.length > 10 && (ZONED.test(a) || ZONED.test(b))) {
+    const x = new Date(a).getTime();
+    const y = new Date(b).getTime();
+    if (!Number.isNaN(x) && !Number.isNaN(y)) return x < y ? -1 : x > y ? 1 : 0;
+  }
   const length = Math.min(a.length, b.length);
   const x = a.slice(0, length);
   const y = b.slice(0, length);

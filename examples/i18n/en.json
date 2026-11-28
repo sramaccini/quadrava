@@ -710,5 +710,7 @@
   "top_bar.search_placeholder": "Search orders by number or customer",
   "top_bar.create": "Create",
   "package_create.description": "Opened in a window by Create in the top bar: the window closes when the package is created.",
-  "showcase_tasks.write_comment": "Write a comment"
+  "showcase_tasks.write_comment": "Write a comment",
+  "showcase_fields.pickup": "Pickup",
+  "showcase_fields.an_instant_with_your_offset": "An instant: shown in your time zone and sent with its offset, such as +01:00"
 }

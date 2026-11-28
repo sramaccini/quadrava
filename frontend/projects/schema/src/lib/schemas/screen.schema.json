@@ -993,6 +993,14 @@
           "maximum": 102400,
           "description": "For type file: maximum size in KB (1024 if absent). Up to 102400 with multipart upload; base64 content is limited to 10240."
         },
+        "zone": {
+          "type": "string",
+          "enum": [
+            "local",
+            "offset"
+          ],
+          "description": "For type datetime: local gives the time as written, YYYY-MM-DDTHH:mm without a zone; offset gives an instant: the field reads a value with an offset or Z, shows it in the zone of the browser and sends YYYY-MM-DDTHH:mm:ss with the offset of the browser, such as +01:00. (local if absent)"
+        },
         "multiple": {
           "type": "boolean",
           "description": "For type file: several files, each checked and uploaded on its own with its progress and its error; the value is the list of the files (maxItems the most). One file if absent."
