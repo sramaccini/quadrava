@@ -3,7 +3,8 @@ name: Release
 # A version of Quadrava (ADR-20), started by pushing a «v*» tag such as v0.1.0. The checks of CI run first; then the tag
 # must match the version of the packages and have its section in CHANGELOG.md; then the runtime image is published on
 # GitHub Container Registry, the CLI and the five libraries on GitHub Packages (npm, ADR-21), and the GitHub release is
-# created with the notes of the changelog, the web build of the runtime and the SBOM.
+# created with the notes of the changelog, the web build of the runtime and the SBOM. Last, the CLI goes to npmjs as
+# @logicwarez/quadrava-cli, which installs without a token.
 
 on:
   push:
@@ -118,3 +119,32 @@ jobs:
           prerelease=''
           case "$GITHUB_REF_NAME" in *-*) prerelease='--prerelease' ;; esac
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Quadrava ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" $prerelease "$RUNNER_TEMP/quadrava-runtime-web-${GITHUB_REF_NAME#v}.tar.gz" "$RUNNER_TEMP/quadrava-${GITHUB_REF_NAME#v}.cdx.json"
+
+  npmjs:
+    name: CLI on npmjs
+    needs: release
+    runs-on: ubuntu-latest
+    # Trusted publishing (OIDC): npmjs accepts this workflow for @logicwarez/quadrava-cli, with no token among the
+    # secrets, and attaches the provenance of the build.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+          registry-url: https://registry.npmjs.org
+      - name: CLI as @logicwarez/quadrava-cli
+        working-directory: frontend
+        # The same bundle as on GitHub Packages, under the name of npmjs (ADR-20): it has no dependencies to install.
+        run: |
+          npm ci --no-audit --no-fund
+          npm run cli:build
+          npm pkg set name=@logicwarez/quadrava-cli --prefix dist/cli
+          npm pkg delete publishConfig --prefix dist/cli
+          tag='latest'
+          case "$GITHUB_REF_NAME" in *-*) tag='next' ;; esac
+          npm publish ./dist/cli --access public --tag "$tag"

@@ -1,6 +1,6 @@
 # ADR-20: Versioned distribution
 
-Status: Accepted (31 October 2026)
+Status: Accepted (31 October 2026); amended on 28 November 2026 (the CLI on npmjs from 0.35.0)
 
 ## Context
 
@@ -43,7 +43,7 @@ package.json files: 0.2.0                                        │ the checks 
   catalogues), `quadrava publish` saves and publishes it in a registry, with the token from an environment variable.
   One bundled file without dependencies, built from the sources of the libraries, so it checks exactly the schemas
   of its version. Published with the release on **GitHub Packages** as `@sramaccini/quadrava-cli` (the scope of
-  GitHub Packages is the owner of the repository); on npmjs, as `@logicwarez/quadrava-cli`, from 1.0.0. The examples of the
+  GitHub Packages is the owner of the repository); on npmjs, as `@logicwarez/quadrava-cli`, from 0.35.0 (first planned for 1.0.0, see the amendment below). The examples of the
   repository are validated and published with it too (`validate:examples`, `publish:examples`).
 
 ## Alternatives considered
@@ -73,3 +73,17 @@ package.json files: 0.2.0                                        │ the checks 
 - Studio has no image yet: it is published as static files (DEVELOPMENT-GUIDE) and as the desktop app (ADR-17).
 - A project checks itself in its own CI with the CLI of the version of Quadrava it runs on, before reaching the
   registry; installing the CLI from GitHub Packages needs a token with `read:packages`.
+
+## Amendment (28 November 2026): the CLI on npmjs from 0.35.0
+
+OpenDevTrack runs the CLI in its CI, in its stack and in its deployment scripts; with the CLI only on GitHub Packages
+every installation and every contributor needs a GitHub token and an `.npmrc` entry just to read it (request Q25 of
+OpenDevTrack). The consumers are no longer only on GitHub, so the CLI goes to npmjs before 1.0.0:
+
+- **Name**: `@logicwarez/quadrava-cli`, the name planned for npmjs (an organisation `logicwarez` on npmjs). The same
+  bundle, version and command `quadrava` as `@sramaccini/quadrava-cli` on GitHub Packages, which stays.
+- **Publishing**: the job «CLI on npmjs» of the Release workflow, after the image and the release, with trusted
+  publishing (OIDC): npmjs accepts `release.yml` of this repository for the package, so no npm token is among the
+  secrets, and the provenance of the build is attached. The first version (0.35.0) is published by hand, because
+  trusted publishing is configured on a package that exists.
+- **The libraries** stay on GitHub Packages only: no consumer installs them from npmjs yet.

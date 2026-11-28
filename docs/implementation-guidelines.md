@@ -34,7 +34,7 @@ The current stable version of every component is used; exact versions are pinned
 | End-to-end tests | Playwright in Chromium, Firefox and WebKit, with axe-core | Run against the demo |
 | Code quality | Strict TypeScript, ESLint (typescript-eslint, angular-eslint), dependency-cruiser, Prettier, `.editorconfig` | `npm run lint` checks the code rules and part of the security rules of section 10; `npm run deps:check` the boundaries between the libraries. Formatting is not checked |
 | Repository organisation | One repository, an Angular CLI workspace in `frontend` | No incremental build tool: the build of the libraries takes about a minute |
-| Distribution | Container image of the runtime on GHCR, packages `@sramaccini/quadrava-*` on GitHub Packages (ADR-20, ADR-21) | One version for everything, `CHANGELOG.md` |
+| Distribution | Container image of the runtime on GHCR, packages `@sramaccini/quadrava-*` on GitHub Packages, the CLI also on npmjs as `@logicwarez/quadrava-cli` (ADR-20, ADR-21) | One version for everything, `CHANGELOG.md` |
 
 ## 3. Repository structure
 
