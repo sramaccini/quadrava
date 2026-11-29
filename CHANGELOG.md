@@ -12,6 +12,22 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- `onChange` on the fields of a form: steps after every change made by the user, with `value`, `form` and `field`.
+- The `set` step writes a field of a form as if the user had typed it, with the path `form.<field>`: from the steps of
+  the form, or from anywhere on the screen with `form` set to the id of the form. An inline form opens the editor of the
+  field with the new value. Nothing is saved until the user saves.
+- The data source of `fieldsFrom` sees the values of its form as `form` (`"params": { "type": "{{ form.type }}" }`)
+  and reloads when its resolved request changes, so the fields can follow a choice made in the form.
+
+### Changed
+
+- A `set` path that starts with `form.` now writes a field of a form. Before, it wrote `state.form.…`; a screen that
+  kept values there should write `state.form.…` explicitly.
+- The data source of `fieldsFrom` loads once its form is drawn, not when the screen opens, and is no longer part of
+  the `screen.open` span.
+
 ## [0.36.0] - 2026-11-29
 
 ### Added

@@ -45,6 +45,13 @@ export interface GroupField {
   showFieldError(error: FieldError): void;
 }
 
+/** A form whose fields the `set` step can write: its current values, and a write as if the user had typed it. */
+export interface FormFields {
+  values(): Record<string, unknown>;
+  /** Writes a field (`name`, or `into.name` for a field of `fieldsFrom`); false when the form has no such field. */
+  write(field: string, value: unknown): boolean;
+}
+
 export interface RuntimeDeps {
   authorization: Authorization;
   userProvider: UserProvider;
@@ -133,6 +140,10 @@ export class ScreenRuntime {
   private readonly focusElements = new Map<string, HTMLElement>();
   private readonly fieldFocus = new Map<string, (field: string) => boolean>();
   private readonly ownFocus = new Map<string, () => boolean>();
+  /** The forms with an id on the screen, for the `set` step on `form.<field>`. */
+  private readonly forms = new Map<string, FormFields>();
+  /** The values of the form that shows the fields of each `fieldsFrom` data source: its request reads them as `form`. */
+  private readonly formValues = signal<ReadonlyMap<string, () => Record<string, unknown>>>(new Map());
   /** Last request of the automatic load of every GET data source (so as not to repeat it if it does not change). */
   private readonly lastAutoRequest = new Map<string, string>();
   /** Span of the opening: it closes when every GET data source has finished its first read. */
@@ -180,9 +191,12 @@ export class ScreenRuntime {
     // The data sources of remote rules are asked only with a value to check, those of a search box only with a text.
     const checks = new Set([...remoteSources(definition.components), ...searchSources(definition.components)]);
     const reads = Object.entries(definition.dataSources ?? {}).filter(([name, source]) => inlineDataSource(source)?.method === 'GET' && !checks.has(name));
-    for (const [name] of reads) this.pendingFirstLoad.add(name);
-    this.openSpan = this.startSpan('screen.open', { 'lc.datasources': reads.length });
-    if (reads.length === 0) this.openSpan?.end(true);
+    // The data sources of the fields of a form (`fieldsFrom`) read the values of the form: they load once the form is
+    // drawn, and are not part of the opening of the screen.
+    const ofForms = fieldsFromSources(definition);
+    for (const [name] of reads) if (!ofForms.has(name)) this.pendingFirstLoad.add(name);
+    this.openSpan = this.startSpan('screen.open', { 'lc.datasources': this.pendingFirstLoad.size });
+    if (this.pendingFirstLoad.size === 0) this.openSpan?.end(true);
     // Every GET data source loads by itself and reloads when the resolved request changes (URL and parameters: filters,
     // page, sorting…). A state change that does not touch the request (a selection, a step, a chosen node) does not
     // cause a new call: to reload anyway there is the refresh step.
@@ -195,7 +209,9 @@ export class ScreenRuntime {
               this.firstLoadDone(name, true);
               return;
             }
-            const built = this.build(name, {});
+            const form = ofForms.has(name) ? this.formValues().get(name) : undefined;
+            if (ofForms.has(name) && !form) return;
+            const built = this.build(name, {}, form ? { form: form() } : {});
             untracked(() => {
               const key = built.ok ? JSON.stringify(built.request) : `error: ${built.error}`;
               if (this.lastAutoRequest.get(name) === key) return;
@@ -540,6 +556,36 @@ export class ScreenRuntime {
     };
   }
 
+  /** A form with an id, whose fields the `set` step can write. Returns the function that removes it. */
+  registerForm(id: string, form: FormFields): () => void {
+    this.forms.set(id, form);
+    return () => {
+      if (this.forms.get(id) === form) this.forms.delete(id);
+    };
+  }
+
+  /** The form with that id on the screen, if any. */
+  formFields(id: string): FormFields | undefined {
+    return this.forms.get(id);
+  }
+
+  /**
+   * The form that shows the fields of a `fieldsFrom` data source gives it its values: the request reads them as `form`
+   * (`?type={{ form.type }}`) and the data source reloads when the resolved request changes. Returns the function that
+   * removes it.
+   */
+  provideFormValues(source: string, values: () => Record<string, unknown>): () => void {
+    this.formValues.update((all) => new Map(all).set(source, values));
+    return () => {
+      if (untracked(() => this.formValues()).get(source) !== values) return;
+      this.formValues.update((all) => {
+        const next = new Map(all);
+        next.delete(source);
+        return next;
+      });
+    };
+  }
+
   /**
    * The `focus` step: brings the component into view and moves the focus to its first field, or to the field named. The
    * component may have been shown by the steps just before (a section opened with `set`): it is waited for a few frames.
@@ -684,7 +730,8 @@ export class ScreenRuntime {
       return { ok: false, error };
     }
     this.refreshCount.update((all) => ({ ...all, [name]: (all[name] ?? 0) + 1 }));
-    return source.method === 'GET' ? this.execute(name, {}, {}, undefined, trace) : { ok: true, data: null };
+    const form = untracked(() => this.formValues()).get(name);
+    return source.method === 'GET' ? this.execute(name, {}, form ? { form: form() } : {}, undefined, trace) : { ok: true, data: null };
   }
 
   navigate(screen: string, params: Record<string, unknown>): void {
@@ -962,6 +1009,21 @@ function searchSources(nodes: readonly NodeDefinition[]): Set<string> {
     }
   };
   walk(nodes);
+  return names;
+}
+
+/** Data sources of the fields of the forms of a screen (`fieldsFrom`). */
+function fieldsFromSources(definition: ScreenDefinition): Set<string> {
+  const names = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value !== null && typeof value === 'object') {
+      const node = value as { type?: unknown; fieldsFrom?: { source?: unknown } };
+      if (node.type === 'form' && typeof node.fieldsFrom?.source === 'string') names.add(node.fieldsFrom.source);
+      Object.values(value).forEach(walk);
+    }
+  };
+  walk(definition);
   return names;
 }
 

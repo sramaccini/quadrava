@@ -1,5 +1,5 @@
 import { afterEveryRender, afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, output, signal, untracked } from '@angular/core';
-import { codeMessage, firstFocusable, formRules, I18n, isRequired, NO_PROBLEM, pointerSegments, RemoteChecks, rowsOf, runSteps, transformValue, type CompiledRule, type FieldCheck, type FieldError, type ScreenRuntime, type Scope } from 'core';
+import { codeMessage, firstFocusable, formRules, I18n, isRequired, NO_PROBLEM, pointerSegments, RemoteChecks, rowsOf, runSteps, transformValue, type CompiledRule, type FieldCheck, type FieldError, type FormFields, type ScreenRuntime, type Scope, type StepOptions } from 'core';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -34,6 +34,10 @@ import { nextId } from './shared';
  * list) by choosing a value; ✕, Cancel or Escape restore the value. Confirming checks the field, then runs `onSave`
  * with `field` and `value`: an error keeps the editor open. A field that cannot be changed (readOnlyIf) is only text.
  * Checkboxes and switches stay controls: every change runs `onSave` at once and goes back if it fails.
+ * A field with `onChange` runs its steps after every change made by the user (free text when leaving it). A `set` step on
+ * `form.<field>` writes a field as if the user had typed it, from the steps of the form or, with the id of the form,
+ * from anywhere on the screen: an inline form opens the editor of that field with the new value.
+ * The `fieldsFrom` data source sees the values of the form as `form`, and reloads when its resolved request changes.
  */
 @Component({
   selector: 'lc-form',
@@ -148,7 +152,8 @@ import { nextId } from './shared';
                 [cellErrors]="cellErrors()[item.key] ?? {}"
                 [personal]="personal()"
                 [remote]="remote()"
-                (valueChange)="inlineToggle ? toggle(item, $event) : inlineField ? changed(item, $event) : set(item, $event)"
+                [commitOn]="field.onChange ? 'change' : 'input'"
+                (valueChange)="inlineToggle ? toggle(item, $event) : inlineField ? changed(item, $event) : typed(item, $event)"
               />
               @if (inlineField) {
                 @if (isMultiLine(field)) {
@@ -350,6 +355,44 @@ export class FormComponent {
       const id = this.node().id;
       if (id) onCleanup(this.runtime().registerFieldFocus(id, (name) => untracked(() => this.focusField(name))));
     });
+    // The `set` step can write its fields from anywhere on the screen with its id.
+    effect((onCleanup) => {
+      const id = this.node().id;
+      if (id) onCleanup(this.runtime().registerForm(id, this.fields));
+    });
+    // The data source of the fields that are data reads the values of the form.
+    effect((onCleanup) => {
+      const source = this.node().fieldsFrom?.source;
+      if (source) onCleanup(this.runtime().provideFormValues(source, () => this.values()));
+    });
+  }
+
+  /** The fields of the form for the `set` step: its values, and a write as if the user had typed the value. */
+  private readonly fields: FormFields = {
+    values: () => untracked(() => this.values()),
+    write: (key, value) => untracked(() => this.write(key, value)),
+  };
+
+  /** What the steps of the form know of it: where the field errors of a call go, and which form `form.<field>` writes. */
+  private readonly stepOptions: StepOptions = { onFieldErrors: (errors) => this.placeServerErrors(errors), form: this.fields };
+
+  /**
+   * A `set` step on a field: it takes the value as typed, without saving. In an inline form the editor of the field opens
+   * with the value (a checkbox or switch is saved at once, as a click); while another field is being saved the value is
+   * not written.
+   */
+  private write(key: string, value: unknown): boolean {
+    const item = this.items().find((i) => i.key === key);
+    if (!item) return false;
+    if (this.inline() && isToggle(item.field)) {
+      void this.toggle(item, value);
+    } else if (this.inline() && isInlineType(item.field)) {
+      if (this.editing() !== item.key) this.edit(item);
+      if (this.editing() === item.key) this.set(item, value);
+    } else {
+      this.set(item, value);
+    }
+    return true;
   }
 
   /** The `focus` step on a field: an inline field opens its editor, the others take the focus where they are. */
@@ -410,6 +453,13 @@ export class FormComponent {
     // A field changed by the user is no longer the one the service rejected.
     if (item.key in this.serverErrors()) this.serverErrors.update(({ [item.key]: _, ...rest }) => rest);
     if (item.key in this.cellErrors()) this.cellErrors.update(({ [item.key]: _, ...rest }) => rest);
+  }
+
+  /** A change made by the user: the value, then the `onChange` steps of the field. */
+  protected async typed(item: FormItem, raw: unknown): Promise<void> {
+    this.set(item, raw);
+    const steps = item.field.onChange;
+    if (steps?.length) await runSteps(this.runtime(), steps, { ...this.fieldScope(), field: item.key, value: this.valueOf(item) }, this.stepOptions);
   }
 
   /** The rules of the form that concern an item: they name only the fields of the screen. */
@@ -534,7 +584,7 @@ export class FormComponent {
    */
   protected changed(item: FormItem, value: unknown): void {
     if (this.editing() !== item.key) return;
-    this.set(item, value);
+    void this.typed(item, value);
     if (confirmsOnPick(item.field)) void this.save(item);
   }
 
@@ -547,8 +597,8 @@ export class FormComponent {
     const open = this.items().find((i) => i.key === this.editing());
     if (open) this.restore(open);
     this.before = this.valueOf(item);
-    this.set(item, value);
     this.editing.set(item.key);
+    await this.typed(item, value);
     await this.save(item);
     if (this.editing() === item.key) this.restore(item);
   }
@@ -588,7 +638,7 @@ export class FormComponent {
       const value = this.valueOf(item);
       const steps = this.node().onSave;
       if (steps?.length && !sameValue(value, this.before)) {
-        const ok = await runSteps(this.runtime(), steps, { ...this.fieldScope(), field: item.key, value }, { onFieldErrors: (errors) => this.placeServerErrors(errors) });
+        const ok = await runSteps(this.runtime(), steps, { ...this.fieldScope(), field: item.key, value }, this.stepOptions);
         if (!ok) return;
       }
       this.tried.set(false);
@@ -618,12 +668,12 @@ export class FormComponent {
     if (!action.onClick) {
       const value = this.runtime().resolveValue(action.value, scope);
       if (this.inline()) await this.toggle(item, value);
-      else this.set(item, value);
+      else await this.typed(item, value);
       return;
     }
     this.busy.set(true);
     try {
-      await runSteps(this.runtime(), action.onClick, scope, { onFieldErrors: (errors) => this.placeServerErrors(errors) });
+      await runSteps(this.runtime(), action.onClick, scope, this.stepOptions);
     } finally {
       this.busy.set(false);
     }
@@ -647,7 +697,7 @@ export class FormComponent {
         checks = visible.map((f) => this.check(f));
       }
       if (checks.some((c) => c.error !== null || c.pending)) return;
-      this.completed.emit(await runSteps(this.runtime(), action.onClick, this.fieldScope(), { onFieldErrors: (errors) => this.placeServerErrors(errors) }));
+      this.completed.emit(await runSteps(this.runtime(), action.onClick, this.fieldScope(), this.stepOptions));
     } finally {
       this.busy.set(false);
     }

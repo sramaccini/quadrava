@@ -98,7 +98,7 @@ export class DemoBackend {
   private reports = 0;
   /** Ticket of the form with custom fields (showcase): the values of those fields are kept in `custom`. */
   private workItem: Record<string, unknown> = { key: 'ODT-42', summary: 'Login fails after the password change', description: null, priority: 'high', dueDate: '2026-12-15', assignee: 2, blocked: false };
-  private ticket: { title: string; custom: Record<string, unknown> } = { title: 'Printer offline', custom: { contract: 'C-1042', severity: 'high', reviewer: 2 } };
+  private ticket: { title: string; kind: string; description: string | null; custom: Record<string, unknown> } = { title: 'Printer offline', kind: 'incident', description: null, custom: { contract: 'C-1042', severity: 'high', reviewer: 2 } };
   /** Staff numbers already used (validation showcase). */
   private readonly staffNumbers = new Set(['S000001', 'S123456']);
   /**
@@ -261,21 +261,25 @@ export class DemoBackend {
     }
     // The custom fields of a project, as a service would describe them: the form of the showcase draws them after its own.
     // Labels and options are data, in the language of whoever set them up.
+    // The custom fields of a type of ticket (all of them without a type), in the order of its layout.
     if (path === '/api/showcase/custom-fields' && req.method === 'GET') {
-      return [
-        { key: 'contract', label: 'Contract number', type: 'text', required: true },
-        { key: 'severity', label: 'Severity', type: 'select', options: [{ value: 'low', label: 'Low' }, { value: 'high', label: 'High' }] },
-        { key: 'reviewer', label: 'Reviewer', type: 'user' },
-        { key: 'dueDate', label: 'Due date', type: 'date' },
-      ];
+      const contract = { key: 'contract', label: 'Contract number', type: 'text', required: true };
+      const severity = { key: 'severity', label: 'Severity', type: 'select', options: [{ value: 'low', label: 'Low' }, { value: 'high', label: 'High' }] };
+      const reviewer = { key: 'reviewer', label: 'Reviewer', type: 'user' };
+      const dueDate = { key: 'dueDate', label: 'Due date', type: 'date' };
+      const kind = req.query?.['type'];
+      return kind === 'request' ? [dueDate, reviewer] : [contract, severity, reviewer, dueDate];
     }
     // Saving checks the custom fields again: their errors come back with the path inside the object.
     if (path === '/api/showcase/ticket') {
       if (req.method === 'PUT') {
         const body = (req.body ?? {}) as Record<string, unknown>;
         const custom = body['custom'] !== null && typeof body['custom'] === 'object' ? (body['custom'] as Record<string, unknown>) : {};
-        if (!/^C-\d{4}$/.test(String(custom['contract'] ?? ''))) throw Object.assign(new Error('422'), { status: 422, fieldErrors: [{ path: '/custom/contract', code: 'pattern' }] });
-        this.ticket = { title: String(body['title'] ?? ''), custom: { ...custom } };
+        const kind = body['kind'] === 'request' ? 'request' : 'incident';
+        // Only an incident has a contract.
+        if (kind === 'incident' && !/^C-\d{4}$/.test(String(custom['contract'] ?? ''))) throw Object.assign(new Error('422'), { status: 422, fieldErrors: [{ path: '/custom/contract', code: 'pattern' }] });
+        const description = typeof body['description'] === 'string' ? body['description'] : null;
+        this.ticket = { title: String(body['title'] ?? ''), kind, description, custom: { ...custom } };
       }
       if (req.method === 'GET' || req.method === 'PUT') return { ...this.ticket, custom: { ...this.ticket.custom } };
     }

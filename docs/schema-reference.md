@@ -416,7 +416,7 @@
 
 | Property | Type | Description |
 | --- | --- | --- |
-| `set` * | object | Writes a value in the screen state. |
+| `set` * | object | Writes a value in the screen state, or in a field of a form as if the user had typed it: nothing is saved until the user saves. |
 
 ### `confirm`
 
@@ -571,6 +571,7 @@
 | `display` | `button`, `dropzone`, `heading` | How the field is drawn. For file fields: button (a button and the chosen file, button if absent) or dropzone (an area with a dashed border across the cell, the button in the middle with the label as its text, and files can also be dropped on it; the label is not repeated above the area). For text fields of an inline form: heading (the value as a large title, the label kept only for assistive technologies). |
 | `hint` | text | Only for file fields shown as dropzone: a short text under the button, for example the largest size allowed. It can contain {{ }}. |
 | `actions` | list of fieldAction | Actions shown as small links under the field, for example «Assign to me» under an assignee: they follow the field in the tab order and are grouped under its label for screen readers. Only in a form (inline forms included); while an inline field is being edited they are hidden. |
+| `onChange` | list of step | Only in a form: steps run after every change of the value made by the user (not by a set step), which see the new value in `value` and the form in `form`. Free text counts as changed when leaving the field or with Enter. |
 | `emptyText` | text | Only in inline forms: the text shown in place of an empty value that can be changed, for example "Add a description…" («Click to add» if absent). It can contain {{ }}. |
 | `upload` | text | For type file: data source (POST) to which the file is sent right away. In multipart the file is the "file" part of the request and the `file` variable has name, type and size; in base64 it also has content. |
 | `span` | integer 1–4 | Columns taken by the field in the form grid (1 if absent). |

@@ -428,7 +428,7 @@
       "properties": {
         "set": {
           "type": "object",
-          "description": "Writes a value in the screen state.",
+          "description": "Writes a value in the screen state, or in a field of a form as if the user had typed it: nothing is saved until the user saves.",
           "required": [
             "path",
             "value"
@@ -437,10 +437,14 @@
           "properties": {
             "path": {
               "type": "string",
-              "description": "Path in the screen state, for example state.wizardStep."
+              "description": "Path in the screen state, for example state.wizardStep, or form.name for the field name of a form (form.custom.priority for a field of fieldsFrom kept in custom). An inline form opens the editor of that field with the new value; a checkbox or switch there is saved at once."
             },
             "value": {
-              "description": "Value written: any JSON value, or an expression such as {{ state.wizardStep + 1 }}."
+              "description": "Value written: any JSON value, or an expression such as {{ state.wizardStep + 1 }}. Writing a form field, the expression sees the values of that form in `form`."
+            },
+            "form": {
+              "type": "string",
+              "description": "With a form.… path: id of the form whose field is written, for steps that run outside it (a menu item, a button). Without it, the form that runs the steps."
             }
           }
         }
@@ -1024,6 +1028,14 @@
             "$ref": "#/$defs/fieldAction"
           },
           "description": "Actions shown as small links under the field, for example «Assign to me» under an assignee: they follow the field in the tab order and are grouped under its label for screen readers. Only in a form (inline forms included); while an inline field is being edited they are hidden."
+        },
+        "onChange": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/step"
+          },
+          "description": "Only in a form: steps run after every change of the value made by the user (not by a set step), which see the new value in `value` and the form in `form`. Free text counts as changed when leaving the field or with Enter."
         },
         "emptyText": {
           "type": "string",

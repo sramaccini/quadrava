@@ -216,6 +216,16 @@ describe('Component showcase', () => {
       [...el.querySelectorAll<HTMLButtonElement>('[data-node-id="ticket-form"] button')].find((b) => b.textContent?.trim() === 'Save')!.click();
       await until(fixture, () => main(el).includes('The value is not in the expected format'), 'field error of the service');
     });
+
+    it('the custom fields follow the type, and the type puts its template in an empty description', async () => {
+      const { fixture, el } = await open('/showcase/showcase-form');
+      await until(fixture, () => (field(el, 'custom.contract') as HTMLInputElement | null)?.value === 'C-1042', 'custom fields loaded');
+      await type(fixture, el, 'kind', 'Request');
+      await until(fixture, () => field(el, 'custom.contract') === null, 'fields of a request');
+      expect(main(el)).toContain('Due date');
+      const description = [...el.querySelectorAll<HTMLTextAreaElement>('main textarea')].find((t) => t.id.endsWith('-description'));
+      expect(description?.value).toBe('What is needed:\n\nBy when:');
+    });
   });
 
   describe('filters and tables', () => {

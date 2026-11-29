@@ -238,7 +238,12 @@
         {
           "id": "custom-intro",
           "type": "text",
-          "text": "{{ t('showcase_form.fields_from_the_service_intro', 'The fields after the title come from a data source (fieldsFrom): their labels and options are data, shown as they are. The values travel in the custom object, and the service checks them again.') }}"
+          "text": "{{ t('showcase_form.fields_from_the_service_intro', 'The fields after the description come from a data source (fieldsFrom): their labels and options are data, shown as they are. The values travel in the custom object, and the service checks them again.') }}"
+        },
+        {
+          "id": "custom-type-intro",
+          "type": "text",
+          "text": "{{ t('showcase_form.fields_follow_the_type', 'The fields follow the type: the data source reads form.kind. Choosing a type also puts its template in an empty description (onChange and set on form.description), without saving.') }}"
         },
         {
           "id": "ticket-form",
@@ -250,6 +255,29 @@
               "label": "{{ t('showcase_form.title', 'Title') }}",
               "type": "text",
               "required": true
+            },
+            {
+              "name": "kind",
+              "label": "{{ t('showcase_form.ticket_kind', 'Type') }}",
+              "type": "select",
+              "options": [
+                "incident",
+                "request"
+              ],
+              "optionKey": "values.ticket_kind",
+              "onChange": [
+                {
+                  "set": {
+                    "path": "form.description",
+                    "value": "{{ form.description == null || form.description == '' ? (value == 'request' ? t('showcase_form.template_request', 'What is needed:\\n\\nBy when:') : t('showcase_form.template_incident', 'What happens:\\n\\nSteps to reproduce:')) : form.description }}"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "description",
+              "label": "{{ t('common.description', 'Description') }}",
+              "type": "textarea"
             }
           ],
           "fieldsFrom": {

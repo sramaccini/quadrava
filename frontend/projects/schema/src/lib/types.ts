@@ -78,7 +78,8 @@ export interface ToastStep {
   toast: string;
 }
 export interface SetStep {
-  set: { path: string; value: unknown };
+  /** `form.<field>` writes a field of a form: the one with id `form`, or the one running the steps. */
+  set: { path: string; value: unknown; form?: string };
 }
 export interface ConfirmStep {
   /** Question to the user; if they give up the sequence stops without errors. */
@@ -230,6 +231,8 @@ export interface FieldDefinition {
   hint?: string;
   /** Links under the field in a form, such as «Assign to me». */
   actions?: FieldActionDefinition[];
+  /** In a form: steps after every change made by the user (`value`, `form`). */
+  onChange?: Step[];
   /** In an inline form: the text in place of an empty value that can be changed. */
   emptyText?: string;
   /** For `file`: data source the file is sent to right away (variable `file`). */

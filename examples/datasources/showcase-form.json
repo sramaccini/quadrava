@@ -34,7 +34,10 @@
     "customFields": {
       "type": "rest",
       "method": "GET",
-      "url": "/api/showcase/custom-fields"
+      "url": "/api/showcase/custom-fields",
+      "params": {
+        "type": "{{ form.kind }}"
+      }
     },
     "people": {
       "type": "rest",

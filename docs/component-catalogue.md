@@ -43,7 +43,7 @@ Rules common to all components, new ones included:
 | `search` | A search box that asks a data source as the user types and lists the results under it, for example in the top bar (§ 2.41). |
 | Fields | `text`, `number`, `select`, `checkbox`, `date`, `textarea`, `datetime`, `radio`, `switch`, `multiselect`, `tags`, `lookup`, `file`, `repeater`, `richtext` (§ 2.26). |
 | Cell formats | `text`, `number`, `currency`, `percent`, `date`, `datetime`, `relative`, `boolean`, `badge`, `markdown`, `image`. `image` draws a small picture from the address in the value (a path of the application, https or an embedded image; anything else draws nothing), with the name of the file for screen readers (§ 2.40). `relative` shows a date as its distance from now («3 days ago», «yesterday», «in 2 hours»; with `Intl.RelativeTimeFormat`, in the language of the user), with the full date as tooltip and, for screen readers, as text; a date without time counts calendar days («today»). In tables and in the detail. |
-| Steps | `set`, `call` (with `as` and `onError`), `refresh`, `navigate`, `toast`, `confirm`, `dialog`, `view` and `popover` (§ 2.11), `validate`, `print`, `focus`, `export`, `download`, `copy` and `copyLink` (§ 2.22), `preview` (§ 2.40), `openScreen` and `close` (§ 2.41), `if` and `run`; named sequences in `actions` (§ 2.22b). |
+| Steps | `set`, `call` (with `as` and `onError`), `refresh`, `navigate`, `toast`, `confirm`, `dialog`, `view` and `popover` (§ 2.11), `validate`, `print`, `focus`, `export`, `download`, `copy` and `copyLink` (§ 2.22), `preview` (§ 2.40), `openScreen` and `close` (§ 2.41), `if` and `run`; named sequences in `actions` (§ 2.22b); `set` on a field of a form (§ 2.42). |
 | Keyboard shortcuts | `shortcuts` of the screen: a key runs steps, `?` lists them (§ 2.39). |
 | Shell | Side bar (`lc-sidebar`, with search, counters and keyboard support: § 2.25; the application brand is inserted with an `lcBrand` element, otherwise logo and name), messages of the user (`lc-notification-bell`: a bell with the unread count and the list, ADR-22; `notificationsOf` keeps only well-formed messages), user menu (`lc-user-menu`: an icon with the initial and the name in its tooltip, application items (in the runtime those of `userMenu` of the navigation, ADR-25), optional groups of choices with the current one ticked in each, such as the tenants of ADR-18 and the operational roles of ADR-28 (`choices` takes one group or a list, `choiceIn` gives the group of a choice), and sign-out last, after a confirmation; a menu for screen readers and the keyboard: arrows, Home, End, Enter, Esc, submenus with the side arrows), responsive top bar, `lc-quadrava-wordmark` logotype, syntax-highlighted code viewer `lc-code-view`, tools in section headers (`SectionTools`: «JSON» and «Aiuto» in the demo showcase). |
 
@@ -1433,6 +1433,48 @@ a new issue in a window, over the page the user is on. Both come from a screen n
   is reported and stops the sequence. The window is drawn by the `ScreenDialog` port, which the runtime provides.
 - In the demo the top bar searches the orders by number or customer and, for the profiles that may create packages,
   Create opens the new package in a window.
+
+### 2.42 Steps that write a form, fields that follow the form
+
+A new issue takes the description template and the custom fields of the type the user chooses; on the issue page,
+«Apply template» in a menu adds the template to the description. Nothing is saved until the user saves.
+
+```json
+{ "type": "form", "id": "new-issue",
+  "fields": [
+    { "name": "type", "type": "select", "label": "Type", "options": ["bug", "task"],
+      "onChange": [ { "set": { "path": "form.description",
+        "value": "{{ form.description == null || form.description == '' ? data.templates[value] : form.description }}" } } ] },
+    { "name": "description", "type": "textarea", "label": "Description" } ],
+  "fieldsFrom": { "source": "customFields", "into": "custom" } }
+```
+
+```json
+"dataSources": { "customFields": { "type": "rest", "method": "GET", "url": "/api/projects/{{ params.key }}/fields",
+  "params": { "type": "{{ form.type }}" } } }
+```
+
+```text
+ Type         [bug          ▾]   ── onChange ──▶  set form.description  (only if still empty)
+ Description  [Steps to reproduce…   ]
+ Severity     [               ]   ◀── customFields?type=bug  (reloaded when form.type changes)
+```
+
+- **`onChange` on a field of a form** runs its steps after every change made by the user, with the new value in `value`,
+  the form in `form` and the name of the field in `field`. Free text counts as changed when leaving the field or with
+  Enter. A value written by a `set` step does not run it.
+- **`set` on `form.<field>`** writes a field of the form as if the user had typed it: its checks run, the error of the
+  service on it goes away, and nothing is sent until an action of the form runs. A field of `fieldsFrom` kept in `into`
+  is `form.custom.severity`. The value sees the current values of the form in `form`.
+- **From outside the form** (a button, a menu item) the step names the form by its `id`:
+  `{ "set": { "form": "issue-form", "path": "form.description", "value": "{{ form.description + '\n\n' + data.template }}" } }`.
+  In an inline form (§ 2.36) the editor of the field opens with the new value, and Save or Cancel decide; a checkbox or
+  switch there is saved at once, as a click would. A form or a field that is not on the screen is a diagnostic, and the
+  steps after it still run. A path that does not start with `form.` writes the screen state, as before.
+- **The data source of `fieldsFrom`** sees the values of its form as `form` and reloads when its resolved request
+  changes, as it does for the state. It loads once the form is drawn. Put the value in `params` rather than in the path:
+  an empty value leaves the parameter out (all the fields of the project), while a path with an empty value is an error.
+  Lookups and suggestions of the fields of a form already see `form` in their requests.
 
 
 - **Loading data sources.** A GET data source reloads by itself only if the resolved request (URL and parameters) changes. A state change that does not touch the request (a selection, a wizard step, a chosen node) does not trigger new calls; to reload anyway, use the `refresh` step.

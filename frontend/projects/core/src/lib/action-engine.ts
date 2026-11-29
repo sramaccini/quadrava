@@ -1,9 +1,9 @@
-import type { Step } from 'schema';
+import type { SetStep, Step } from 'schema';
 import { csvFileName, downloadText, rowsOf, toCsv } from './csv';
 import { announceDownload, safeFileName, saveBlob } from './download';
 import type { FieldError } from './field-errors';
 import type { SpanContext } from './ports';
-import type { ScreenRuntime } from './screen-runtime';
+import type { FormFields, ScreenRuntime } from './screen-runtime';
 import type { Scope } from './types';
 
 const GENERIC_ERROR = 'Operation failed';
@@ -31,6 +31,7 @@ interface Run {
   depth: number;
   trace?: SpanContext;
   onFieldErrors?: StepOptions['onFieldErrors'];
+  form?: FormFields;
 }
 
 /** Options of a sequence started by a component. */
@@ -40,6 +41,8 @@ export interface StepOptions {
    * on its fields and returns how many it could place. Without it they go to the standalone fields of the screen.
    */
   onFieldErrors?: (errors: readonly FieldError[]) => number;
+  /** The form that started the sequence: a `set` step on `form.<field>` without `form` writes its fields. */
+  form?: FormFields;
 }
 
 const SIMPLE_KINDS = ['if', 'set', 'toast', 'confirm', 'dialog', 'view', 'popover', 'validate', 'print', 'focus', 'close'] as const;
@@ -74,7 +77,7 @@ export function describeSteps(steps: Step[]): string {
 export async function runSteps(runtime: ScreenRuntime, steps: Step[], scope: Scope = {}, options: StepOptions = {}): Promise<boolean> {
   // Every sequence started by a component is an action: a span, whose children are the HTTP calls of the steps.
   const span = runtime.startSpan('action.run', { 'lc.action': describeSteps(steps) });
-  const ok = await runSequence(runtime, steps, scope, { depth: 0, trace: span?.context, onFieldErrors: options.onFieldErrors });
+  const ok = await runSequence(runtime, steps, scope, { depth: 0, trace: span?.context, onFieldErrors: options.onFieldErrors, form: options.form });
   span?.end(ok);
   return ok;
 }
@@ -168,7 +171,7 @@ async function runStep(runtime: ScreenRuntime, step: Step, scope: Scope, run: Ru
     }
     return { ok: await runSequence(runtime, steps, scope, { ...run, depth: run.depth + 1 }) };
   }
-  return { ok: await runSimpleStep(runtime, step, scope, run.trace) };
+  return { ok: await runSimpleStep(runtime, step, scope, run) };
 }
 
 /** The steps that neither change variables nor call other steps. */
@@ -176,10 +179,10 @@ async function runSimpleStep(
   runtime: ScreenRuntime,
   step: Exclude<Step, { call: string } | { download: string } | { copy: string } | { copyLink: object } | { if: string } | { run: string }>,
   scope: Scope,
-  trace: SpanContext | undefined,
+  run: Run,
 ): Promise<boolean> {
   if ('refresh' in step) {
-    const result = await runtime.refresh(step.refresh, trace);
+    const result = await runtime.refresh(step.refresh, run.trace);
     if (!result.ok && !handledBySession(result.status)) runtime.toast(genericError(runtime), 'error');
     return result.ok;
   }
@@ -238,7 +241,7 @@ async function runSimpleStep(
   if ('export' in step) {
     const spec = step.export;
     const args = (runtime.resolveValue(spec.args ?? {}, scope) ?? {}) as Record<string, unknown>;
-    const result = await runtime.query(spec.source, args, scope, trace);
+    const result = await runtime.query(spec.source, args, scope, run.trace);
     if (!result.ok) {
       if (!handledBySession(result.status)) runtime.toast(genericError(runtime), 'error');
       return false;
@@ -248,6 +251,25 @@ async function runSimpleStep(
     downloadText(csvFileName(spec.fileName), 'text/csv;charset=utf-8', toCsv(header, rows));
     return true;
   }
+  if (step.set.path.startsWith('form.')) {
+    // As for focus, a form or a field not found is a diagnostic: the steps after it still run.
+    writeFormField(runtime, step.set, scope, run.form);
+    return true;
+  }
   runtime.setState(step.set.path, runtime.resolveValue(step.set.value, scope));
   return true;
+}
+
+/**
+ * A `set` step on `form.<field>`: the field of the form named by `form`, or of the form running the steps, takes the
+ * value as if the user had typed it. The value sees the current values of that form in `form`.
+ */
+function writeFormField(runtime: ScreenRuntime, set: SetStep['set'], scope: Scope, own: FormFields | undefined): void {
+  const form = set.form ? runtime.formFields(set.form) : own;
+  if (!form) {
+    runtime.report(`set ${set.path}`, set.form ? `no form ${set.form} on the screen` : 'not run by a form: name the form with form');
+    return;
+  }
+  const field = set.path.slice('form.'.length);
+  if (!form.write(field, runtime.resolveValue(set.value, { ...scope, form: form.values() }))) runtime.report(`set ${set.path}`, `no field ${field} in the form`);
 }
