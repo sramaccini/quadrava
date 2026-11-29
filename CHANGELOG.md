@@ -20,6 +20,9 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
   field with the new value. Nothing is saved until the user saves.
 - The data source of `fieldsFrom` sees the values of its form as `form` (`"params": { "type": "{{ form.type }}" }`)
   and reloads when its resolved request changes, so the fields can follow a choice made in the form.
+- `externalHref` on table columns (`table`, `dataTable`, `serverDataTable`) and on row actions: a link to an `https://`
+  address from the data (`{{ row.url }}`), opened in a new tab with `noopener noreferrer`; any other address opens
+  nothing (ADR-24, amended).
 
 ### Changed
 

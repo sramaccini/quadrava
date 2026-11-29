@@ -526,6 +526,10 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
           "pattern": "^/(?!/)",
           "description": "Relative path of the application that the action opens, with the row in `row`, for example a download: /api/issues/{{ params.issue }}/attachments/{{ row.id }}/content. The values of {{ }} are encoded, so they cannot add segments; an address that does not resolve to a path of the same origin opens nothing."
         },
+        "externalHref": {
+          "type": "string",
+          "description": "Address outside the application that the action opens, taken from the data with the row in `row`, for example {{ row.url }} for the page of a pull request: only an absolute https:// address opens, in a new tab without access to this one (noopener, noreferrer). Any other value (http:, javascript:, a relative path, an address with a user and password) opens nothing and the action is disabled."
+        },
         "icon": true
       },
       "oneOf": [
@@ -544,10 +548,18 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
           "properties": {
             "href": true
           }
+        },
+        {
+          "required": [
+            "externalHref"
+          ],
+          "properties": {
+            "externalHref": true
+          }
         }
       ],
       "unevaluatedProperties": false,
-      "description": "Action on a row: it runs steps (onClick) or opens a relative path of the application (href)."
+      "description": "Action on a row: it runs steps (onClick), opens a relative path of the application (href) or an https:// address from the data (externalHref)."
     },
     "fieldAction": {
       "type": "object",
@@ -3941,17 +3953,45 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
           "type": "string",
           "pattern": "^/(?!/)",
           "description": "Relative path of the application that the value opens, with the row in `row`, for example a download: /api/issues/{{ params.issue }}/attachments/{{ row.id }}/content. The values of {{ }} are encoded, so they cannot add segments; an address that does not resolve to a path of the same origin opens nothing."
+        },
+        "externalHref": {
+          "type": "string",
+          "description": "Address outside the application that the value opens, taken from the data with the row in `row`, for example {{ row.url }} for the page of a pull request: only an absolute https:// address opens, in a new tab without access to this one (noopener, noreferrer). Any other value (http:, javascript:, a relative path, an address with a user and password) opens nothing and the value is shown as text."
         }
       },
       "not": {
-        "required": [
-          "onClick",
-          "href"
-        ],
-        "properties": {
-          "onClick": true,
-          "href": true
-        }
+        "anyOf": [
+          {
+            "required": [
+              "onClick",
+              "href"
+            ],
+            "properties": {
+              "onClick": true,
+              "href": true
+            }
+          },
+          {
+            "required": [
+              "onClick",
+              "externalHref"
+            ],
+            "properties": {
+              "onClick": true,
+              "externalHref": true
+            }
+          },
+          {
+            "required": [
+              "href",
+              "externalHref"
+            ],
+            "properties": {
+              "href": true,
+              "externalHref": true
+            }
+          }
+        ]
       }
     },
     "tableColumn": {

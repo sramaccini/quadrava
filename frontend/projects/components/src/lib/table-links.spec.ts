@@ -63,6 +63,44 @@ describe('links of the rows (href)', () => {
     await h.until(() => h.reports.some((r) => r.source === 'href'), 'reported');
   });
 
+  describe('addresses outside the application (externalHref)', () => {
+    const pulls = [
+      { title: 'Fix login', url: 'https://git.example.com/acme/app/pull/12' },
+      { title: 'Plain http', url: 'http://git.example.com/acme/app/pull/13' },
+      { title: 'Script', url: 'javascript:alert(1)' },
+      { title: 'Relative', url: '/pull/15' },
+      { title: 'Credentials', url: 'https://me:secret@git.example.com/pull/16' },
+    ];
+    const external = (type: string): NodeDefinition =>
+      ({
+        type,
+        source: 'data',
+        columns: [{ field: 'title', label: 'Pull request', externalHref: '{{ row.url }}' }],
+        rowActions: [{ label: 'Open on the forge', externalHref: '{{ row.url }}' }],
+      }) as NodeDefinition;
+
+    for (const type of ['table', 'dataTable', 'serverDataTable']) {
+      it(`${type}: only an https:// address of the row opens, in a new tab without access to this one`, async () => {
+        const server = type === 'serverDataTable';
+        const h = await renderScreen({
+          components: [external(type)],
+          dataSources: server ? { data: { type: 'rest', method: 'POST', url: '/api/search', body: '{{ request }}' } } : dataSources,
+          respond: () => (server ? { items: pulls, total: pulls.length, totals: {} } : pulls),
+        });
+        await h.until(() => h.el.querySelectorAll('tbody tr td a.cell-link').length === 1, 'rows');
+        const cells = [...h.el.querySelectorAll<HTMLAnchorElement>('td a.cell-link')];
+        expect(cells.map((a) => [a.getAttribute('href'), a.target, a.rel, plain(a.textContent)])).toEqual([['https://git.example.com/acme/app/pull/12', '_blank', 'noopener noreferrer', 'Fix login']]);
+        // The others stay text: no link for http, javascript:, a relative path or credentials.
+        expect(columnTexts(h.el, 0)).toEqual(['Fix login', 'Plain http', 'Script', 'Relative', 'Credentials']);
+        const actions = [...h.el.querySelectorAll<HTMLElement>('td .actions > span > *')];
+        expect(actions.map((a) => a.tagName)).toEqual(['A', 'BUTTON', 'BUTTON', 'BUTTON', 'BUTTON']);
+        expect([actions[0].getAttribute('href'), (actions[0] as HTMLAnchorElement).target, (actions[0] as HTMLAnchorElement).rel]).toEqual(['https://git.example.com/acme/app/pull/12', '_blank', 'noopener noreferrer']);
+        expect(actions.slice(1).every((a) => (a as HTMLButtonElement).disabled)).toBe(true);
+        expect(h.reports).toEqual([]);
+      });
+    }
+  });
+
   for (const type of ['table', 'dataTable', 'serverDataTable']) {
     it(`${type}: the value of a column with onClick is a button that runs the steps with the row`, async () => {
       const server = type === 'serverDataTable';

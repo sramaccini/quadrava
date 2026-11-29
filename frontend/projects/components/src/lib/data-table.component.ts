@@ -17,7 +17,7 @@ import { IconComponent } from './icon.component';
 import { FormattedValueComponent } from './formatted-value.component';
 import { RowActionsComponent } from './row-actions.component';
 import { rowHighlight, type ResolvedHighlight } from './row-highlight';
-import { TONE_COLORS, focusInside, nextId, parseIsoDate, toIsoDate } from './shared';
+import { TONE_COLORS, focusInside, nextId, parseIsoDate, toIsoDate, rowLink, type RowLink } from './shared';
 import { aggregate, distinctValues, filterRows, flattenGroups, groupRows, isActiveFilter, sortRows, type ColumnFilter, type DisplayItem, type Row } from './table-data';
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -45,6 +45,7 @@ type NzSortOrder = 'ascend' | 'descend' | null;
     .cell-link { padding: 0; border: 0; background: none; font: inherit; color: var(--ant-primary-color, var(--lc-color-primary, #1f5fbf)); cursor: pointer; text-align: inherit; }
     .cell-link:hover, .cell-link:focus-visible { text-decoration: underline; }
     .cell-link:disabled { cursor: not-allowed; opacity: 0.6; }
+    .cell-link lc-icon.external { margin-inline-start: 4px; }
     /* The title of a sortable column is a button: sorting works from the keyboard too (Enter, Space). */
     .lc-sort { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
     /* The filter of a column is a button with a name; NG-ZORRO's own is a span that cannot take the focus. */
@@ -215,14 +216,14 @@ type NzSortOrder = 'ascend' | 'descend' | null;
                                 <lc-formatted-value [value]="view" />
                               }
                             </button>
-                          } @else if (link(column, item.row); as url) {
-                            <a class="cell-link" [href]="url">
+                          } @else if (link(column, item.row); as to) {
+                            <a class="cell-link" [href]="to.url" [attr.target]="to.external ? '_blank' : null" [attr.rel]="to.external ? 'noopener noreferrer' : null">
                               @if (view.tone) {
                                 <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
                               } @else {
                                 <lc-formatted-value [value]="view" />
                               }
-                            </a>
+                            @if (to.external) {<lc-icon class="external" name="external" />}</a>
                           } @else if (view.tone) {
                             <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
                           } @else {
@@ -439,9 +440,9 @@ export class DataTableComponent {
     return TONE_COLORS[tone];
   }
 
-  /** Address of the value of a column with `href`, with the row in `row`; null without one or when it does not resolve. */
-  protected link(column: DataColumnDefinition, row: Row): string | null {
-    return column.href ? this.runtime().href(column.href, { ...this.scope(), row }) : null;
+  /** Link of the value of a column with `href` or `externalHref`, with the row in `row`; null without one or when it does not resolve. */
+  protected link(column: DataColumnDefinition, row: Row): RowLink | null {
+    return rowLink(this.runtime(), column, { ...this.scope(), row });
   }
 
   protected numeric(column: ColumnDefinition): boolean {

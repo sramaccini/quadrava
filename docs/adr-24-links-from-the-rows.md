@@ -57,3 +57,16 @@ row { id: 7 } ──▶ href template ──▶ /api/issues/QD-1/attachments/7/c
 - `rowActions` items are `RowActionDefinition` in the types of `schema` (onClick or href); code that read `onClick`
   of a row action must handle its absence.
 - The front end is not an authorization boundary: the BFF and the service still decide who may download what.
+
+## Amendment (November 2026): addresses outside the application
+
+Request Q62 of OpenDevTrack: the branches, commits and pull requests of an issue link to their pages on GitHub, GitLab
+or Gitea, whose addresses come with the data. `href` stays a path of the same origin; a separate `externalHref`, on a
+column and on a row action, takes the address from the row (`{{ row.url }}`):
+
+- only an absolute `https://` address without a user and password opens (`safeExternalUrl` in `core`), in a new tab
+  with `noopener noreferrer` and the external-link icon; any other value (`http:`, `javascript:`, a relative path)
+  opens nothing: the cell stays text, the action is disabled;
+- a separate property, not a looser `href`: the same-origin guarantee of `href` (encoded values, no host) stays as it
+  was, and a reader of the screen sees which links leave the application;
+- the address goes to another site without the session, which stays in the BFF.

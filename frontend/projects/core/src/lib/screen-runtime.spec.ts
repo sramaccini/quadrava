@@ -2,7 +2,7 @@ import { Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ScreenDefinition } from 'schema';
 import { runSteps } from './action-engine';
-import { ScreenRuntime } from './screen-runtime';
+import { safeExternalUrl, ScreenRuntime } from './screen-runtime';
 import { Fakes } from './testing';
 
 const screen: ScreenDefinition = {
@@ -594,5 +594,15 @@ describe('tracce', () => {
     const rt = fakes.runtime(screen, injector);
     expect(await runSteps(rt, [{ call: 'approve', args: { id: 1 } }])).toBe(true);
     rt.destroy();
+  });
+});
+
+describe('safeExternalUrl', () => {
+  it('accepts only an absolute https:// address without credentials, normalised', () => {
+    expect(safeExternalUrl(' https://git.example.com/acme/app/pull/12 ')).toBe('https://git.example.com/acme/app/pull/12');
+    expect(safeExternalUrl('HTTPS://Git.Example.com')).toBe('https://git.example.com/');
+    for (const refused of ['', 'http://git.example.com', 'javascript:alert(1)', '/pull/12', '//git.example.com', 'https://', 'https://me:secret@git.example.com', 'https://git.example.com/a b', 'data:text/html,x']) {
+      expect(safeExternalUrl(refused)).toBeNull();
+    }
   });
 });

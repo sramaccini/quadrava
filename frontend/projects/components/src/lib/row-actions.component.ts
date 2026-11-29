@@ -6,6 +6,7 @@ import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import type { RowActionDefinition, Step } from 'schema';
 import { IconComponent } from './icon.component';
+import { rowLink, type RowLink } from './shared';
 
 /**
  * Actions of a row (table and datatable): the first `inline` visible actions are buttons, the others are in the «⋯» menu.
@@ -20,13 +21,14 @@ import { IconComponent } from './icon.component';
     .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .more { padding-inline: 6px; }
     lc-icon.lead { margin-inline-end: 6px; }
+    lc-icon.trail { margin-inline-start: 6px; }
   `,
   template: `
     <div class="actions">
       @for (action of split().inline; track $index) {
         <span nz-tooltip [nzTooltipTitle]="action.tooltip ? runtime().text(action.tooltip, rowScope()) : null">
-          @if (address(action); as url) {
-            <a nz-button nzSize="small" [href]="url">@if (action.icon) {<lc-icon class="lead" [name]="action.icon" />}{{ runtime().text(action.label, rowScope()) }}</a>
+          @if (address(action); as to) {
+            <a nz-button nzSize="small" [href]="to.url" [attr.target]="to.external ? '_blank' : null" [attr.rel]="to.external ? 'noopener noreferrer' : null">@if (action.icon) {<lc-icon class="lead" [name]="action.icon" />}{{ runtime().text(action.label, rowScope()) }}@if (to.external) {<lc-icon class="trail" name="external" />}</a>
           } @else {
             <button nz-button nzSize="small" type="button" [disabled]="busy() || !runtime().isEnabled(action, rowScope()) || !action.onClick" (click)="emit(action)">
               @if (action.icon) {
@@ -45,9 +47,9 @@ import { IconComponent } from './icon.component';
         <nz-dropdown-menu #rowMenu="nzDropdownMenu">
           <ul nz-menu>
             @for (action of split().menu; track $index) {
-              @if (address(action); as url) {
+              @if (address(action); as to) {
                 <li nz-menu-item class="lc-row-action" nz-tooltip nzTooltipPlacement="left" [nzTooltipTitle]="action.tooltip ? runtime().text(action.tooltip, rowScope()) : null">
-                  <a [href]="url">@if (action.icon) {<lc-icon class="lead" [name]="action.icon" />}{{ runtime().text(action.label, rowScope()) }}</a>
+                  <a [href]="to.url" [attr.target]="to.external ? '_blank' : null" [attr.rel]="to.external ? 'noopener noreferrer' : null">@if (action.icon) {<lc-icon class="lead" [name]="action.icon" />}{{ runtime().text(action.label, rowScope()) }}@if (to.external) {<lc-icon class="trail" name="external" />}</a>
                 </li>
               } @else {
                 <li nz-menu-item class="lc-row-action" [nzDisabled]="!runtime().isEnabled(action, rowScope()) || !action.onClick" (click)="runtime().isEnabled(action, rowScope()) && emit(action)"
@@ -84,9 +86,9 @@ export class RowActionsComponent {
     return { inline: visible.slice(0, inline), menu: visible.slice(inline) };
   });
 
-  /** Address of an enabled action with `href`; null for the actions with steps, a disabled one or one that does not resolve. */
-  protected address(action: RowActionDefinition): string | null {
-    return action.href && this.runtime().isEnabled(action, this.rowScope()) ? this.runtime().href(action.href, this.rowScope()) : null;
+  /** Link of an enabled action with `href` or `externalHref`; null for the actions with steps, a disabled one or one that does not resolve. */
+  protected address(action: RowActionDefinition): RowLink | null {
+    return this.runtime().isEnabled(action, this.rowScope()) ? rowLink(this.runtime(), action, this.rowScope()) : null;
   }
 
   protected emit(action: RowActionDefinition): void {

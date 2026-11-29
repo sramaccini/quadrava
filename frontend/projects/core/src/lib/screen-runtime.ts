@@ -432,6 +432,14 @@ export class ScreenRuntime {
     return null;
   }
 
+  /**
+   * Address outside the application taken from the data (`externalHref` of a column or of a row action, such as
+   * `{{ row.url }}`): only an absolute https:// address, without credentials. Null for any other value, which opens nothing.
+   */
+  externalHref(template: string, scope: Scope = {}): string | null {
+    return safeExternalUrl(this.text(template, scope));
+  }
+
   /** Resolves recursively the expressions in the strings of a value (args, params). Expressions in error become `undefined`. */
   resolveValue(value: unknown, scope: Scope = {}): unknown {
     const ctx = this.context(scope);
@@ -1010,6 +1018,22 @@ function searchSources(nodes: readonly NodeDefinition[]): Set<string> {
   };
   walk(nodes);
   return names;
+}
+
+/**
+ * An address outside the application that a link may open: absolute https://, without spaces, control characters or
+ * credentials (user:password@). Returns it normalised, or null.
+ */
+export function safeExternalUrl(text: string): string | null {
+  const value = text.trim();
+  // eslint-disable-next-line no-control-regex
+  if (!/^https:\/\//i.test(value) || /[\s\u0000-\u001f\u007f]/.test(value)) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Data sources of the fields of the forms of a screen (`fieldsFrom`). */

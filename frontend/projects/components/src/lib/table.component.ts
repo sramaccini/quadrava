@@ -13,7 +13,7 @@ import { RowActionsComponent } from './row-actions.component';
 import { IconComponent } from './icon.component';
 import { FormattedValueComponent } from './formatted-value.component';
 import { rowHighlight, type ResolvedHighlight } from './row-highlight';
-import { TONE_COLORS } from './shared';
+import { TONE_COLORS, rowLink, type RowLink } from './shared';
 import { aggregate, asSort, sortRows, type Row } from './table-data';
 
 type NzSortOrder = 'ascend' | 'descend' | null;
@@ -45,6 +45,7 @@ const DEFAULT_PAGE_SIZE = 10;
     .cell-link { padding: 0; border: 0; background: none; font: inherit; color: var(--ant-primary-color, var(--lc-color-primary, #1f5fbf)); cursor: pointer; text-align: inherit; }
     .cell-link:hover, .cell-link:focus-visible { text-decoration: underline; }
     .cell-link:disabled { cursor: not-allowed; opacity: 0.6; }
+    .cell-link lc-icon.external { margin-inline-start: 4px; }
     .totals td { font-weight: 600; }
     .totals .kind { font-weight: 400; color: var(--lc-color-muted, #5d6b7a); margin-right: 4px; }
     .expanded-body { display: flex; flex-direction: column; gap: var(--lc-gap, 12px); padding: 4px 0; }
@@ -163,14 +164,14 @@ const DEFAULT_PAGE_SIZE = 10;
                             <lc-formatted-value [value]="view" />
                           }
                         </button>
-                      } @else if (link(column, row); as url) {
-                        <a class="cell-link" [href]="url">
+                      } @else if (link(column, row); as to) {
+                        <a class="cell-link" [href]="to.url" [attr.target]="to.external ? '_blank' : null" [attr.rel]="to.external ? 'noopener noreferrer' : null">
                           @if (view.tone) {
                             <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
                           } @else {
                             <lc-formatted-value [value]="view" />
                           }
-                        </a>
+                        @if (to.external) {<lc-icon class="external" name="external" />}</a>
                       } @else if (view.tone) {
                         <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
                       } @else {
@@ -396,9 +397,9 @@ export class TableComponent {
     return TONE_COLORS[tone];
   }
 
-  /** Address of the value of a column with `href`, with the row in `row`; null without one or when it does not resolve. */
-  protected link(column: TableColumnDefinition, row: Record<string, unknown>): string | null {
-    return column.href ? this.runtime().href(column.href, { ...this.scope(), row }) : null;
+  /** Link of the value of a column with `href` or `externalHref`, with the row in `row`; null without one or when it does not resolve. */
+  protected link(column: TableColumnDefinition, row: Record<string, unknown>): RowLink | null {
+    return rowLink(this.runtime(), column, { ...this.scope(), row });
   }
 
   protected order(column: TableColumnDefinition): NzSortOrder {

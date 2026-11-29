@@ -122,6 +122,24 @@ A row action runs steps (`onClick`) or, with `href`, is a link to a relative pat
 
 The values of `{{ }}` are encoded and the address must stay a path of the same origin; one that does not resolve, or a disabled action, opens nothing.
 
+With `externalHref` instead, the action opens an address outside the application that comes with the data, such as the
+page of a pull request on the forge:
+
+```json
+"rowActions": [{ "label": "Open on GitHub", "icon": "external", "externalHref": "{{ row.url }}" }]
+```
+
+```text
+ row.url                                          the action
+ https://git.example.com/acme/app/pull/12   ──▶   link, new tab, noopener noreferrer, ↗
+ http://…  javascript:…  /pull/12  https://me:pw@…   ──▶   disabled: nothing opens
+```
+
+Only an absolute `https://` address without a user and password opens, in a new tab that has no access to this one
+(`noopener noreferrer`), with the external-link icon after the label. Any other value opens nothing and is not
+reported (it is data, not a fault of the screen). The browser leaves the application, so the address goes to another
+site with no token: what it shows is up to that site.
+
 ### 2.4 Expandable detail rows
 
 ```json
@@ -135,6 +153,7 @@ Every row has a button that opens below it an area with the nodes of `expand.com
 - Cell format `number` with `decimals` (0 to 6), right-aligned and with digit grouping according to the language.
 - `onClick` on a column (`table`, `dataTable`, `serverDataTable`): the value becomes a link that runs the steps with the row in `row` (for example `navigate` to the detail).
 - `href` on a column (`table`, `dataTable`, `serverDataTable`): the value becomes a link to a relative path of the application built from the row, as for the row actions above; not together with `onClick`. A service that answers with `Content-Disposition: attachment` makes the browser download the file without leaving the screen.
+- `externalHref` on a column: the value becomes a link to an `https://` address from the row (`{{ row.url }}`), opened in a new tab, as for the row actions above; any other address leaves the value as text. Not together with `onClick` or `href`.
 - `aggregate` on a column (`sum`, `avg`, `min`, `max`, `count`): a totals row appears at the bottom of the table, computed on the loaded rows and with the same format as the column.
 
 ### 2.6 New field types

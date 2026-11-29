@@ -202,7 +202,10 @@ export interface RowHighlight {
  * steps; its expressions see `form`, `field` and `value`.
  */
 export type FieldActionDefinition = (Omit<ActionDefinition, 'onClick'> & { value: unknown; onClick?: never }) | (Omit<ActionDefinition, 'onClick'> & { onClick: Step[]; value?: never });
-export type RowActionDefinition = (Omit<ActionDefinition, 'onClick'> & { onClick: Step[]; href?: never }) | (Omit<ActionDefinition, 'onClick'> & { href: string; onClick?: never });
+export type RowActionDefinition =
+  | (Omit<ActionDefinition, 'onClick'> & { onClick: Step[]; href?: never; externalHref?: never })
+  | (Omit<ActionDefinition, 'onClick'> & { href: string; onClick?: never; externalHref?: never })
+  | (Omit<ActionDefinition, 'onClick'> & { externalHref: string; onClick?: never; href?: never });
 
 /** Sizes of an input: about 8, 16, 32 and 48 characters, or the whole line (`full`). */
 export type FieldWidth = 'xs' | 's' | 'm' | 'l' | 'full';
@@ -386,6 +389,8 @@ export interface TableColumnDefinition extends ColumnDefinition {
   onClick?: Step[];
   /** The value becomes a link to this relative path of the application, with the row in `row` (not with `onClick`). */
   href?: string;
+  /** The value becomes a link to an https:// address from the data, opened in a new tab (not with `onClick` or `href`). */
+  externalHref?: string;
   /** Value of the column in the totals row, computed on the loaded rows. */
   aggregate?: Aggregate;
 }

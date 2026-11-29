@@ -1,4 +1,5 @@
 import type { NzTagComponent } from 'ng-zorro-antd/tag';
+import type { ScreenRuntime, Scope } from 'core';
 import type { Tone } from 'schema';
 
 let counter = 0;
@@ -71,4 +72,19 @@ export function toIsoDateTime(date: Date | null): string | null {
   if (!date) return null;
   const pad = (n: number): string => String(n).padStart(2, '0');
   return `${toIsoDate(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Where a cell or a row action leads: a path of the application, or an address outside it that opens in a new tab. */
+export interface RowLink {
+  readonly url: string;
+  readonly external: boolean;
+}
+
+/**
+ * The link of a cell or of a row action, with the row in the scope: `href` a path of the same origin, `externalHref` an
+ * https:// address from the data. Null when there is none or it does not resolve: nothing opens.
+ */
+export function rowLink(runtime: ScreenRuntime, target: { href?: string; externalHref?: string }, scope: Scope): RowLink | null {
+  const url = target.externalHref ? runtime.externalHref(target.externalHref, scope) : target.href ? runtime.href(target.href, scope) : null;
+  return url ? { url, external: !!target.externalHref } : null;
 }
