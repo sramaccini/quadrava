@@ -12,6 +12,11 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- `starters` on `comments`: suggested starts of a comment («Status update…», «Thanks…») as buttons under the empty
+  writing box; a click puts their text in the box with the cursor at the end, without publishing.
+
 ### Changed
 
 - The reference BFF moves to authz-library 2.8.0: `GET /authz/roles?app=` answers from the session with the roles of

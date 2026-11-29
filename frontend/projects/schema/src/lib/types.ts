@@ -871,6 +871,8 @@ export interface CommentsNode extends NodeBase {
   orderToggle?: boolean;
   /** State where the order chosen with `orderToggle` is kept. */
   orderBind?: StatePath;
+  /** Suggested starts of a comment under the empty writing box: a click puts `text` in the box. */
+  starters?: { label: string; text: string }[];
   /** Steps that publish a comment; they see `text` and `mentions`. */
   onPost?: Step[];
   postIf?: Expression;

@@ -91,6 +91,32 @@ describe('comments', () => {
     expect(h.el.querySelectorAll('lc-comments textarea').length).toBe(1);
   });
 
+  it('suggested starts under the empty box: a click fills it with the cursor at the end, publishes nothing; they hide while it has text', async () => {
+    const starters = [
+      { label: 'Status update…', text: "{{ 'Status update: ' }}" },
+      { label: 'Thanks…', text: 'Thanks for ' },
+      { label: 'Empty', text: "{{ '' }}" },
+    ];
+    // The second node has no box (postIf no), so no starts either.
+    const h = await renderScreen({ components: [comments({ starters }), comments({ starters, postIf: '{{ false }}' })], dataSources, respond });
+    await h.until(() => !!box(h), 'the box');
+    const buttons = (): HTMLButtonElement[] => [...h.el.querySelectorAll<HTMLButtonElement>('lc-comments .starters button')];
+    expect(h.el.querySelector('lc-comments .starters')?.getAttribute('aria-label')).toBe('Suggested starts');
+    // A start whose text is empty is left out.
+    expect(buttons().map((b) => plain(b.textContent))).toEqual(['Status update…', 'Thanks…']);
+    buttons()[0].click();
+    await h.until(() => document.activeElement === box(h), 'the focus in the box');
+    expect(box(h).value).toBe('Status update: ');
+    expect(box(h).selectionStart).toBe('Status update: '.length);
+    expect(buttons()).toEqual([]);
+    expect(h.requests.filter((r) => r.method === 'POST')).toEqual([]);
+    // Emptied again, they come back.
+    write(h, '');
+    await h.settle();
+    expect(buttons()).toHaveLength(2);
+    expect(h.el.querySelectorAll('lc-comments')[1].querySelector('.starters')).toBeNull();
+  });
+
   it('a failed publication keeps the text', async () => {
     const h = await renderScreen({
       components: [comments()],

@@ -712,5 +712,11 @@
   "package_create.description": "Aperta in una finestra da Crea nella barra in alto: la finestra si chiude quando il pacchetto è creato.",
   "showcase_tasks.write_comment": "Scrivi un commento",
   "showcase_fields.pickup": "Ritiro",
-  "showcase_fields.an_instant_with_your_offset": "Un istante: mostrato nel tuo fuso orario e inviato con la sua differenza, come +01:00"
+  "showcase_fields.an_instant_with_your_offset": "Un istante: mostrato nel tuo fuso orario e inviato con la sua differenza, come +01:00",
+  "showcase_tasks.starter_who": "Chi ci sta lavorando…?",
+  "showcase_tasks.starter_who_text": "Chi ci sta lavorando? ",
+  "showcase_tasks.starter_status": "Aggiornamento…",
+  "showcase_tasks.starter_status_text": "Aggiornamento: ",
+  "showcase_tasks.starter_thanks": "Grazie…",
+  "showcase_tasks.starter_thanks_text": "Grazie per "
 }

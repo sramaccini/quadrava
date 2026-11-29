@@ -51,7 +51,7 @@ interface Chip {
     .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
     .hint { font-size: 12px; color: var(--lc-color-muted, #5d6b7a); }
     .feed-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips, .starters { display: flex; flex-wrap: wrap; gap: 6px; }
     .line { color: var(--lc-color-muted, #5d6b7a); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   `,
@@ -164,6 +164,13 @@ interface Chip {
           (chosen)="mentioned($event)"
           (keydown)="shortcut($event)"
         />
+        @if (starters().length && !draft().trim()) {
+          <div class="starters" role="group" [attr.aria-label]="i18n.t('lc.commentStarters')">
+            @for (starter of starters(); track $index) {
+              <button nz-button nzSize="small" type="button" [disabled]="sending()" (click)="start(starter.text)">{{ starter.label }}</button>
+            }
+          </div>
+        }
         <div class="bar">
           <span class="hint" [id]="boxId + '-hint'">{{ hint() }}</span>
           <button nz-button nzType="primary" type="button" [nzLoading]="sending() && !editing()" [disabled]="!draft().trim() || sending()" (click)="post()">
@@ -234,6 +241,13 @@ export class CommentsComponent {
     const node = this.node();
     return !!node.onPost?.length && this.allowed(node.postIf, {});
   });
+
+  /** The suggested starts of a comment, with their texts resolved; those with an empty label or text are left out. */
+  protected readonly starters = computed(() =>
+    (this.node().starters ?? [])
+      .map((s) => ({ label: this.runtime().text(s.label, this.scope()), text: this.runtime().text(s.text, this.scope()) }))
+      .filter((s) => s.label.trim() !== '' && s.text.trim() !== ''),
+  );
 
   protected readonly mentionSpec = computed<SuggestSpec | null>(() => {
     const m = this.node().mentions;
@@ -347,6 +361,21 @@ export class CommentsComponent {
     const text = this.draft().trim();
     if (!text || this.sending()) return;
     if (await this.run(this.node().onPost, { text, mentions: mentionsIn(text, this.chosen) }, 'lc.commentPosted')) this.draft.set('');
+  }
+
+  /** A suggested start: its text in the box, the cursor at the end; nothing is published. */
+  protected start(text: string): void {
+    this.chosen.clear();
+    this.draft.set(text);
+    afterNextRender(
+      () => {
+        const box = this.host.nativeElement.querySelector<HTMLTextAreaElement>(`[id="${this.boxId}"]`);
+        if (!box) return;
+        box.focus();
+        box.setSelectionRange(box.value.length, box.value.length);
+      },
+      { injector: this.injector },
+    );
   }
 
   protected edit(comment: ThreadComment): void {

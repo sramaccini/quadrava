@@ -632,6 +632,20 @@
           "workLog": {},
           "filters": true,
           "orderToggle": true,
+          "starters": [
+            {
+              "label": "{{ t('showcase_tasks.starter_who', 'Who is working on this…?') }}",
+              "text": "{{ t('showcase_tasks.starter_who_text', 'Who is working on this? ') }}"
+            },
+            {
+              "label": "{{ t('showcase_tasks.starter_status', 'Status update…') }}",
+              "text": "{{ t('showcase_tasks.starter_status_text', 'Status update: ') }}"
+            },
+            {
+              "label": "{{ t('showcase_tasks.starter_thanks', 'Thanks…') }}",
+              "text": "{{ t('showcase_tasks.starter_thanks_text', 'Thanks for ') }}"
+            }
+          ],
           "onPost": [
             {
               "call": "addComment"

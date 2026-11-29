@@ -712,5 +712,11 @@
   "package_create.description": "Opened in a window by Create in the top bar: the window closes when the package is created.",
   "showcase_tasks.write_comment": "Write a comment",
   "showcase_fields.pickup": "Pickup",
-  "showcase_fields.an_instant_with_your_offset": "An instant: shown in your time zone and sent with its offset, such as +01:00"
+  "showcase_fields.an_instant_with_your_offset": "An instant: shown in your time zone and sent with its offset, such as +01:00",
+  "showcase_tasks.starter_who": "Who is working on this…?",
+  "showcase_tasks.starter_who_text": "Who is working on this? ",
+  "showcase_tasks.starter_status": "Status update…",
+  "showcase_tasks.starter_status_text": "Status update: ",
+  "showcase_tasks.starter_thanks": "Thanks…",
+  "showcase_tasks.starter_thanks_text": "Thanks for "
 }
