@@ -35,7 +35,7 @@ import { menuEntries, type MenuEntry } from './menu-entries';
     .icon-only { min-width: 32px; padding-inline: 8px; }
     .count { margin-inline: 0 6px; font-variant-numeric: tabular-nums; }
     .icon-only .count { margin-inline: 4px 0; }
-    .pressed, .pressed:hover, .pressed:focus { color: var(--lc-pressed); border-color: var(--lc-pressed); background: color-mix(in srgb, var(--lc-pressed) 14%, transparent); }
+    .pressed, .pressed:hover, .pressed:focus { color: var(--lc-pressed); border-color: var(--lc-pressed); background: color-mix(in srgb, var(--lc-pressed) 7%, transparent); }
     li.danger { color: var(--lc-text-error); }
     .icon-only lc-icon.lead { margin-inline-end: 0; }
     lc-icon.lead { margin-inline-end: 8px; }

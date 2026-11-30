@@ -25,7 +25,7 @@ import { IconComponent } from './icon.component';
     .icon-only .count { margin-inline-start: 4px; }
     .toned, .toned:hover, .toned:focus { background: var(--lc-button-tone); border-color: var(--lc-button-tone); color: var(--lc-button-on-tone); }
     .toned:hover { filter: brightness(1.08); }
-    .pressed, .pressed:hover, .pressed:focus { color: var(--lc-pressed); border-color: var(--lc-pressed); background: color-mix(in srgb, var(--lc-pressed) 14%, transparent); }
+    .pressed, .pressed:hover, .pressed:focus { color: var(--lc-pressed); border-color: var(--lc-pressed); background: color-mix(in srgb, var(--lc-pressed) 7%, transparent); }
   `,
   template: `
     <button

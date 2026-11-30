@@ -27,6 +27,12 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
   `components`, a place for it in the header of `lc-screen`). `quadrava validate` reports a bar that does not exist
   and the unknown screens of a bar.
 
+### Fixed
+
+- The pressed state of a toggle `button` or `menuButton` has a lighter tint (7% instead of 14%), so its text in the
+  primary colour stays readable: at least 4.5:1 with the primary colour of every example theme, on surfaces and on the
+  page background.
+
 ## [0.37.1] - 2026-11-30
 
 ### Fixed
