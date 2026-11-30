@@ -3865,9 +3865,10 @@
             "boolean",
             "badge",
             "markdown",
-            "image"
+            "image",
+            "progress"
           ],
-          "description": "How to show the value: number (number with digits grouped according to the language, `decimals` decimals), currency (amount with symbol), percent (the value is already in percentage points, 10 = 10 %), date and datetime (ISO 8601 text), relative (the distance from now, such as «3 days ago» or «in 2 hours», with the full date as tooltip; ISO 8601 text), boolean (Yes/No), badge (coloured label according to `badges`). image: a small picture from the address in the value (a path of the same application or https), with the file name for screen readers. markdown: formatted text (restricted Markdown); in the detail it is shown formatted, in tables as plain text."
+          "description": "How to show the value: number (number with digits grouped according to the language, `decimals` decimals), currency (amount with symbol), percent (the value is already in percentage points, 10 = 10 %), date and datetime (ISO 8601 text), relative (the distance from now, such as «3 days ago» or «in 2 hours», with the full date as tooltip; ISO 8601 text), boolean (Yes/No), badge (coloured label according to `badges`). image: a small picture from the address in the value (a path of the same application or https), with the file name for screen readers. progress: a value from 0 to 100 drawn as a bar with the number in percentage points next to it (45 = 45 %); values outside 0–100 fill the bar to its end, a value that is not a number is shown as it is. markdown: formatted text (restricted Markdown); in the detail it is shown formatted, in tables as plain text."
         },
         "currency": {
           "type": "string",
@@ -3917,7 +3918,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 6,
-          "description": "Decimals shown with format number (up to 2 if absent)."
+          "description": "Decimals shown with format number (up to 2 if absent) and with format progress (none if absent)."
         }
       }
     },

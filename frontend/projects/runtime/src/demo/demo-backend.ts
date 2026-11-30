@@ -444,6 +444,15 @@ export class DemoBackend {
       return { id: this.attachments };
     }
     if (path === '/api/tasks' && req.method === 'GET') return this.tasks.map((t) => ({ ...t }));
+    // The share of the open tasks of each person, in percentage points, as a report would compute it.
+    if (path === '/api/task-workload' && req.method === 'GET') {
+      const open = this.tasks.filter((t) => t.status !== 'done');
+      const people = [...new Set(this.tasks.map((t) => t.who))].sort();
+      return people.map((who) => {
+        const count = open.filter((t) => t.who === who).length;
+        return { who, open: count, share: open.length ? Math.round((count / open.length) * 100) : 0 };
+      });
+    }
     // The author may change and delete their own comments: _perm says so for each row, as a service would.
     if (path === '/api/task-comments' && req.method === 'GET') {
       const me = String(req.query?.['user'] ?? '');

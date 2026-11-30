@@ -724,5 +724,8 @@
   "showcase_tasks.starter_status": "Status update…",
   "showcase_tasks.starter_status_text": "Status update: ",
   "showcase_tasks.starter_thanks": "Thanks…",
-  "showcase_tasks.starter_thanks_text": "Thanks for "
+  "showcase_tasks.starter_thanks_text": "Thanks for ",
+  "showcase_tasks.assignee": "Assignee",
+  "showcase_tasks.open_tasks": "Open tasks",
+  "showcase_tasks.workload": "Workload"
 }

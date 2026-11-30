@@ -11,6 +11,9 @@
     "statuses": {
       "ref": "showcase-tasks/statuses"
     },
+    "workload": {
+      "ref": "showcase-tasks/workload"
+    },
     "task": {
       "ref": "showcase-tasks/task"
     },
@@ -112,6 +115,27 @@
               "label": "{{ t('showcase_tasks.quarterly_target', 'Quarterly target') }}",
               "value": 64,
               "kind": "circle"
+            }
+          ]
+        },
+        {
+          "id": "workload",
+          "type": "table",
+          "source": "workload",
+          "columns": [
+            {
+              "field": "who",
+              "label": "{{ t('showcase_tasks.assignee', 'Assignee') }}"
+            },
+            {
+              "field": "open",
+              "label": "{{ t('showcase_tasks.open_tasks', 'Open tasks') }}",
+              "format": "number"
+            },
+            {
+              "field": "share",
+              "label": "{{ t('showcase_tasks.workload', 'Workload') }}",
+              "format": "progress"
             }
           ]
         }

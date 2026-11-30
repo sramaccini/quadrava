@@ -115,6 +115,15 @@ describe('formatValue', () => {
     expect(formatValue('/api/files/7/plan.png', { format: 'image' })).toEqual({ text: 'plan.png', image: '/api/files/7/plan.png' });
   });
 
+  it('progress: the number in percentage points and how full the bar is, which stops at 0 and 100', () => {
+    expect(formatValue(45, { format: 'progress' })).toEqual({ text: '45 %', progress: 45 });
+    expect(formatValue('62.5', { format: 'progress', decimals: 1 }, 'it-IT')).toEqual({ text: '62,5 %', progress: 62.5 });
+    expect(formatValue(130, { format: 'progress' })).toEqual({ text: '130 %', progress: 100 });
+    expect(formatValue(-5, { format: 'progress' })).toEqual({ text: '-5 %', progress: 0 });
+    // A value that is not a number has no bar.
+    expect(formatValue('n/a', { format: 'progress' })).toEqual({ text: 'n/a' });
+  });
+
   it('without a format it shows the text of the value', () => {
     expect(formatValue(42, {}).text).toBe('42');
     expect(formatValue('ciao', { format: 'text' }).text).toBe('ciao');

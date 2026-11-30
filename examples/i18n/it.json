@@ -724,5 +724,8 @@
   "showcase_tasks.starter_status": "Aggiornamento…",
   "showcase_tasks.starter_status_text": "Aggiornamento: ",
   "showcase_tasks.starter_thanks": "Grazie…",
-  "showcase_tasks.starter_thanks_text": "Grazie per "
+  "showcase_tasks.starter_thanks_text": "Grazie per ",
+  "showcase_tasks.assignee": "Assegnatario",
+  "showcase_tasks.open_tasks": "Attività aperte",
+  "showcase_tasks.workload": "Carico di lavoro"
 }

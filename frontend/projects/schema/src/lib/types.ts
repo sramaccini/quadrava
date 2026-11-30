@@ -357,7 +357,7 @@ export interface FormValidationRule extends ValidationRule {
 }
 
 export type Tone = 'neutral' | 'primary' | 'success' | 'danger';
-export type CellFormat = 'text' | 'number' | 'currency' | 'percent' | 'date' | 'datetime' | 'relative' | 'boolean' | 'badge' | 'markdown' | 'image';
+export type CellFormat = 'text' | 'number' | 'currency' | 'percent' | 'date' | 'datetime' | 'relative' | 'boolean' | 'badge' | 'markdown' | 'image' | 'progress';
 /** Plain or formatted text (restricted Markdown). */
 export type TextFormat = 'plain' | 'markdown';
 
@@ -371,7 +371,7 @@ export interface ColumnDefinition {
   valueKey?: string;
   /** Translation keys of single shown values, by value (a value such as `*` cannot be part of a key); before `valueKey`. */
   valueKeys?: Record<string, string>;
-  /** Decimals for `number` (up to 2 if absent). */
+  /** Decimals for `number` (up to 2 if absent) and `progress` (none if absent). */
   decimals?: number;
   /** ISO 4217 code for `currency` (EUR if absent). */
   currency?: string;

@@ -12,6 +12,11 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- The cell format `progress`: a value from 0 to 100 drawn as a bar with the number next to it, in tables, data tables
+  and the detail.
+
 ## [0.37.1] - 2026-11-30
 
 ### Fixed

@@ -19,6 +19,11 @@
       "method": "GET",
       "url": "/api/task-statuses"
     },
+    "workload": {
+      "type": "rest",
+      "method": "GET",
+      "url": "/api/task-workload"
+    },
     "moveTask": {
       "type": "rest",
       "method": "POST",

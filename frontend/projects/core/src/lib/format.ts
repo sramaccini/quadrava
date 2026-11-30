@@ -10,6 +10,8 @@ export interface FormattedValue {
   title?: string;
   /** Present only for the `image` format: the address of the picture, to check before drawing it; `text` is its name. */
   image?: string;
+  /** Present only for the `progress` format: how full the bar is, from 0 to 100; `text` is the number. */
+  progress?: number;
 }
 
 type FormatSpec = Pick<ColumnDefinition, 'format' | 'currency' | 'badges' | 'valueKey' | 'valueKeys' | 'decimals'>;
@@ -113,6 +115,12 @@ export function formatValue(value: unknown, spec: FormatSpec, locale = 'en-GB', 
         // The value is already in percentage points: 10 means 10 %.
         const n = toNumber(value);
         return { text: n === null ? String(value) : `${number(locale, { maximumFractionDigits: 2 }).format(n)} %` };
+      }
+      case 'progress': {
+        // Percentage points as for percent, with a bar that stops at its ends.
+        const n = toNumber(value);
+        if (n === null) return { text: String(value) };
+        return { text: `${number(locale, { maximumFractionDigits: spec.decimals ?? 0 }).format(n)} %`, progress: Math.min(100, Math.max(0, n)) };
       }
       case 'date':
       case 'datetime': {
