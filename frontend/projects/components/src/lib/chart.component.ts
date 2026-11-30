@@ -237,6 +237,21 @@ export class ChartComponent {
   /** The text under the total of a pie, resolved; empty for other kinds. */
   protected readonly centerLabel = computed(() => (this.node().kind === 'pie' && this.node().centerLabel ? this.runtime().text(this.node().centerLabel, this.scope()) : ''));
 
+  /**
+   * Colours of the categories from `tones` (by the value of `toneField`, the category if absent; neutral if not listed),
+   * for a pie and a chart whose only series is bars; null keeps the theme colours in order or the colour of each series.
+   */
+  private readonly categoryColors = computed<string[] | null>(() => {
+    const node = this.node();
+    const tones = node.tones;
+    if (!tones || (node.kind !== 'pie' && !(node.series.length === 1 && this.kindOf(0) === 'bar'))) return null;
+    return this.rows().map((row) => {
+      const raw = row[node.toneField ?? node.categoryField];
+      const value = raw === null || raw === undefined ? '' : String(raw);
+      return TONE_VARS[Object.hasOwn(tones, value) ? tones[value] : 'neutral'];
+    });
+  });
+
   private seriesColor(index: number): string {
     const tone = this.node().series[index].tone;
     return tone ? TONE_VARS[tone] : PALETTE[index % PALETTE.length];
@@ -315,7 +330,7 @@ export class ChartComponent {
           }
           const y0 = this.y(base, side);
           const y1 = this.y(end, side);
-          marks.push({ x, y: Math.min(y0, y1), width, height: Math.abs(y1 - y0), color: this.seriesColor(j), tip: this.tip(i, j, value) });
+          marks.push({ x, y: Math.min(y0, y1), width, height: Math.abs(y1 - y0), color: this.categoryColors()?.[i] ?? this.seriesColor(j), tip: this.tip(i, j, value) });
         }
       }),
     );
@@ -336,15 +351,15 @@ export class ChartComponent {
     const radius = Math.min(this.width(), this.height()) / 2 - 8;
     return pieSlices(values, this.width() / 2, this.height() / 2, radius, radius * 0.58).map((slice, i) => ({
       ...slice,
-      color: PALETTE[i % PALETTE.length],
+      color: this.categoryColors()?.[i] ?? PALETTE[i % PALETTE.length],
       tip: `${this.categories()[i]}: ${this.text(values[i])} (${new Intl.NumberFormat(this.i18n.intlLocale(), { style: 'percent', maximumFractionDigits: 1 }).format(slice.share)})`,
     }));
   });
   protected readonly pieTotal = computed(() => this.text((this.values()[0] ?? []).reduce<number>((a, b) => a + (b ?? 0), 0)));
 
   protected readonly legend = computed(() =>
-    this.node().kind === 'pie'
-      ? this.categories().map((label, i) => ({ label, color: PALETTE[i % PALETTE.length] }))
+    this.node().kind === 'pie' || this.categoryColors()
+      ? this.categories().map((label, i) => ({ label, color: this.categoryColors()?.[i] ?? PALETTE[i % PALETTE.length] }))
       : this.seriesLabels().map((label, j) => ({
           label: this.sideOf(j) === 'right' ? `${label} (${this.i18n.t('lc.rightAxis')})` : label,
           color: this.seriesColor(j),

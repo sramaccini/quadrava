@@ -2429,6 +2429,19 @@
                   "percent"
                 ],
                 "description": "Format of the values of the right axis (as format if absent)."
+              },
+              "toneField": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Field of the row whose value chooses the colour of its category through tones (the value of categoryField if absent)."
+              },
+              "tones": {
+                "type": "object",
+                "maxProperties": 100,
+                "additionalProperties": {
+                  "$ref": "#/$defs/tone"
+                },
+                "description": "Colour of each category by value of toneField, for example {\"todo\": \"neutral\", \"done\": \"success\"}; values not listed are neutral. It colours the slices of a pie and the bars of a bar chart with a single series, and the legend follows; with several series each series keeps its colour. (colours of the theme in order if absent)"
               }
             }
           }

@@ -16,6 +16,8 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 - The empty value in `valueKeys` on table columns and stats: the key `""` translates `""`, `null` and a missing field,
   for example `"valueKeys": { "": "summary.unassigned" }` to show «Unassigned» where the cell would be blank.
+- `tones` and `toneField` on `chart`: a colour for each category by its value (or the value of another field of the row),
+  for the slices of a pie and the bars of a bar chart with a single series; the legend follows, values not listed are neutral.
 
 ## [0.40.0] - 2026-11-30
 

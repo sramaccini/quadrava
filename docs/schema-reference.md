@@ -178,6 +178,8 @@
 | `centerLabel` | text | For kind pie: text under the total in the middle of the ring, for example {{ t('reports.work_items', 'Work items') }}; it can contain {{ }}. Screen readers find it with the total in the equivalent table. (only the total if absent) |
 | `stacked` | yes/no | Stacked bars instead of side by side (negative values stack downwards). |
 | `rightFormat` | `number`, `currency`, `percent` | Format of the values of the right axis (as format if absent). |
+| `toneField` | text | Field of the row whose value chooses the colour of its category through tones (the value of categoryField if absent). |
+| `tones` | object | Colour of each category by value of toneField, for example {"todo": "neutral", "done": "success"}; values not listed are neutral. It colours the slices of a pie and the bars of a bar chart with a single series, and the legend follows; with several series each series keeps its colour. (colours of the theme in order if absent) |
 
 ### `squareChart`
 

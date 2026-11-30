@@ -460,6 +460,16 @@ Month view with the events in the days (at most three, then «+n»). When the mo
 
 `bar`, `line` and `pie` types, drawn in SVG by Quadrava (no external library) with the theme colours. Bars can be side by side or stacked (`stacked`, negatives downwards); a series can sit on a second axis on the right (`axis: "right"`, format `rightFormat`) and have its own type (`kind`), for combined charts such as bars plus a line. A pie is a ring with the total of its series in the middle and, with `centerLabel`, a text under it («42 / Work items», as a status overview). Every chart has a legend, values on hover and, for accessibility, an equivalent table readable by screen readers.
 
+**Colours that mean something.** By default the categories of a pie take the theme colours in order, so «Done» may come out red. `tones` gives each category value a tone, and the legend follows; values not listed are neutral. `toneField` reads the value from another field of the row (the category itself if absent), for example the category of a workflow status:
+
+```json
+{ "type": "chart", "kind": "pie", "source": "statuses", "categoryField": "value", "categoryKey": "values.status",
+  "toneField": "category", "tones": { "todo": "neutral", "in_progress": "primary", "done": "success" },
+  "series": [{ "field": "count", "label": "Issues" }] }
+```
+
+`tones` colours the slices of a pie and the bars of a bar chart with a single series; with several series each series keeps its own colour (`tone` on the series). The legend and the equivalent table name every category, so the colour is never the only cue. The showcase dashboard colours its invoices by status.
+
 Many categories (thirty days, a sprint at half width) do not crowd the axis: the labels that do not fit are left out, keeping the first, the last and others at an even step between, and dates that do not fit in full pass to day and short month («7 Oct»). The full label stays in the tooltip and in the table. The showcase dashboard has an example with thirty days.
 
 ```

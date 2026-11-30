@@ -198,6 +198,11 @@
           "source": "byStatus",
           "categoryField": "status",
           "categoryKey": "values.status",
+          "tones": {
+            "draft": "neutral",
+            "sent": "primary",
+            "paid": "success"
+          },
           "series": [
             {
               "field": "number",

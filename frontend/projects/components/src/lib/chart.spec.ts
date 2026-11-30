@@ -100,6 +100,44 @@ describe('charts', () => {
     expect(h.reports).toEqual([]);
   });
 
+  describe('colours by category (tones)', () => {
+    const statuses = [
+      { status: 'todo', category: 'todo', count: 4 },
+      { status: 'review', category: 'in_progress', count: 2 },
+      { status: 'done', category: 'done', count: 6 },
+      { status: 'blocked', category: 'other', count: 1 },
+    ];
+    const tones = { todo: 'neutral', in_progress: 'primary', done: 'success' } as const;
+    const fills = (h: ScreenHarness, selector: string): string[] => [...h.el.querySelectorAll(selector)].map((el) => el.getAttribute('fill') ?? '');
+    const swatches = (h: ScreenHarness): string[] => [...h.el.querySelectorAll<HTMLElement>('lc-chart .legend .swatch')].map((el) => el.style.background);
+    const colourChart = (kind: 'bar' | 'pie', extra: object): NodeDefinition =>
+      ({ type: 'chart', kind, source: 'sales', categoryField: 'status', series: [{ field: 'count', label: 'Issues' }], tones, ...extra }) as NodeDefinition;
+
+    it('pie: each slice and its legend entry take the tone of the value of toneField; values not listed are neutral', async () => {
+      const h = await renderScreen({ components: [colourChart('pie', { toneField: 'category' })], dataSources, respond: () => statuses });
+      await h.until(() => h.el.querySelectorAll('lc-chart path.mark').length === 4, 'slices');
+      const expected = ['--lc-color-muted', '--lc-color-primary', '--lc-color-success', '--lc-color-muted'];
+      fills(h, 'lc-chart path.mark').forEach((fill, i) => expect(fill).toContain(expected[i]));
+      swatches(h).forEach((background, i) => expect(background).toContain(expected[i]));
+      expect([...h.el.querySelectorAll('lc-chart .legend li')].map((li) => plain(li.textContent))).toEqual(['todo', 'review', 'done', 'blocked']);
+    });
+
+    it('bars with one series: coloured by the category value itself, with a legend of the categories', async () => {
+      const h = await renderScreen({ components: [colourChart('bar', {})], dataSources, respond: () => statuses });
+      await h.until(() => h.el.querySelectorAll('lc-chart rect.mark').length === 4, 'bars');
+      const expected = ['--lc-color-muted', '--lc-color-muted', '--lc-color-success', '--lc-color-muted'];
+      fills(h, 'lc-chart rect.mark').forEach((fill, i) => expect(fill).toContain(expected[i]));
+      expect([...h.el.querySelectorAll('lc-chart .legend li')].map((li) => plain(li.textContent))).toEqual(['todo', 'review', 'done', 'blocked']);
+    });
+
+    it('with several series each series keeps its colour', async () => {
+      const h = await renderScreen({ components: [{ ...chart('bar'), tones: { '2026-01': 'success' } } as NodeDefinition], dataSources, respond: () => rows });
+      await h.until(() => h.el.querySelectorAll('lc-chart rect.mark').length === 5, 'bars');
+      expect(fills(h, 'lc-chart rect.mark')[3]).toContain('--lc-color-danger');
+      expect([...h.el.querySelectorAll('lc-chart .legend li')].map((li) => plain(li.textContent))).toEqual(['Incoming', 'Outgoing']);
+    });
+  });
+
   it('centerLabel belongs to the pie: bars ignore it', async () => {
     const h = await renderScreen({ components: [{ ...chart('bar'), centerLabel: 'Total' } as NodeDefinition], dataSources, respond: () => rows });
     await h.until(() => h.el.querySelectorAll('lc-chart rect.mark').length > 0, 'bars');

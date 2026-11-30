@@ -670,6 +670,10 @@ export interface ChartNode extends NodeBase {
   stacked?: boolean;
   /** Format of the values of the right axis (as `format` if absent). */
   rightFormat?: 'number' | 'currency' | 'percent';
+  /** Field whose value chooses the colour of a category through `tones` (the category value if absent). */
+  toneField?: string;
+  /** Colour by category value, for a pie and a bar chart with one series; values not listed are neutral. */
+  tones?: Record<string, Tone>;
 }
 /** A compact square-column time series for high-density activity dashboards. */
 /** Nodes and edges read from one data source and laid out from left to right, for example a workflow. */
