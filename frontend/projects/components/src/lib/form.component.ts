@@ -119,9 +119,9 @@ import { nextId } from './shared';
                   [attr.tabindex]="locked ? null : 0"
                   [attr.aria-labelledby]="locked ? null : id + item.key + '-label ' + id + item.key + '-view'"
                   [attr.title]="locked ? null : i18n.t('lc.inline.edit', { label: item.label ?? (runtime().text(field.label, fieldScope()) || field.name) })"
-                  (click)="!locked && edit(item)"
-                  (keydown.enter)="!locked && edit(item, $event)"
-                  (keydown.space)="!locked && edit(item, $event)"
+                  (click)="locked ? null : edit(item)"
+                  (keydown.enter)="locked ? null : edit(item, $event)"
+                  (keydown.space)="locked ? null : edit(item, $event)"
                 >
                   @if (isEmptyValue(value)) {
                     <span class="empty">{{ locked ? '—' : field.emptyText ? runtime().text(field.emptyText, fieldScope()) : i18n.t('lc.inline.empty') }}</span>
@@ -134,7 +134,7 @@ import { nextId } from './shared';
                   }
                 </div>
               } @else {
-              <div [class.heading-editor]="inlineField && field.display === 'heading'" (keydown)="inlineField && editorKey($event, item)">
+              <div [class.heading-editor]="inlineField && field.display === 'heading'" (keydown)="inlineField ? editorKey($event, item) : null">
               <lc-field-control
                 [field]="field"
                 [runtime]="runtime()"

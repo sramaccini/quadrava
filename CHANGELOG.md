@@ -12,6 +12,12 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Fixed
+
+- The fields of a form that is not inline take the keys typed on the keyboard: the form cancelled every keydown
+  of its fields, so only pasted text arrived. The value of a field that cannot be changed in an inline form no
+  longer cancels clicks, Enter and Space either.
+
 ## [0.37.0] - 2026-11-29
 
 ### Added
