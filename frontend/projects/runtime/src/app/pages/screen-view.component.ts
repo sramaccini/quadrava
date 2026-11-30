@@ -3,7 +3,7 @@ import { ExpressionEngine } from 'expressions';
 import { TabBarComponent } from 'components';
 import { DefinitionSource, I18n, RuntimeDiagnostics, ScreenComponent, checkScreenExpressions, loadDataSources } from 'core';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
-import { type NavigationTab, type ScreenDefinition } from 'schema';
+import { type NavigationTabBar, type ScreenDefinition } from 'schema';
 
 type Loaded = { ok: true; definition: ScreenDefinition } | { ok: false; issues: string[] } | { ok: false; failed: 'lc.screenNotFound' | 'lc.screenLoadFailed' };
 
@@ -54,7 +54,7 @@ export class ScreenView {
   /** Path shown above the title (for example area, group, item). */
   readonly breadcrumb = input<readonly string[]>([]);
   /** The bars of links of the navigation by name: the one the screen names (`tabBar`) is drawn under its title. Only for a page. */
-  readonly tabBars = input<Readonly<Record<string, readonly NavigationTab[]>>>({});
+  readonly tabBars = input<Readonly<Record<string, NavigationTabBar>>>({});
   /** `bar` for the screen of the top bar: only its components, side by side, and nothing while it loads or if it fails. */
   readonly layout = input<'page' | 'bar'>('page');
 

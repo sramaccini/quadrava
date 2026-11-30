@@ -1078,6 +1078,12 @@ export interface NavigationTab extends NavigationBase {
   currentBy?: 'params' | 'screen';
 }
 
+/**
+ * A bar of links (`tabBars` of the navigation): the list of its links, or its links (`items`) with a menu at its end
+ * (`more`, opened by a «…» button named `moreLabel`).
+ */
+export type NavigationTabBar = NavigationTab[] | { items: NavigationTab[]; more?: NavigationTab[]; moreLabel?: string };
+
 export interface NavigationGroup2 extends NavigationBase {
   children: NavigationLeaf[];
 }
@@ -1131,7 +1137,7 @@ export interface NavigationDefinition {
   /** Sections of the application in the settings dialog, each drawing a screen in a tab (ADR-25). */
   settings?: NavigationLeaf[];
   /** Bars of links between screens that belong together, by name; a screen names its bar with `tabBar`. */
-  tabBars?: Record<string, NavigationTab[]>;
+  tabBars?: Record<string, NavigationTabBar>;
   areas: NavigationArea[];
 }
 

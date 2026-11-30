@@ -12,6 +12,18 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- A menu at the end of a bar of links: a bar in `tabBars` can be an object with its links in `items`, the items of
+  a «…» menu in `more` (same fields as the links) and the name of the button in `moreLabel`; the plain list keeps
+  working. `tabBarParts` in `core` reads both forms.
+
+### Changed
+
+- `NavigationDefinition.tabBars` is typed `Record<string, NavigationTabBar>` (a list of links or the object with
+  `items` and `more`), and the `tabs` input of `lc-tab-bar` takes a `NavigationTabBar`: code that reads the
+  bars as arrays uses `tabBarParts`.
+
 ## [0.38.0] - 2026-11-30
 
 ### Added

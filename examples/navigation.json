@@ -40,26 +40,43 @@
     "screen": "top-bar"
   },
   "tabBars": {
-    "showcase-work": [
-      {
-        "id": "dashboard",
-        "label": "{{ t('nav.dashboard', 'Dashboard') }}",
-        "icon": "dashboard",
-        "screen": "showcase-dashboard"
-      },
-      {
-        "id": "board",
-        "label": "{{ t('nav.tasks_and_progress', 'Tasks and progress') }}",
-        "icon": "project",
-        "screen": "showcase-tasks"
-      },
-      {
-        "id": "table",
-        "label": "{{ t('nav.data_table', 'Data table') }}",
-        "icon": "table",
-        "screen": "showcase-datatable"
-      }
-    ]
+    "showcase-work": {
+      "items": [
+        {
+          "id": "dashboard",
+          "label": "{{ t('nav.dashboard', 'Dashboard') }}",
+          "icon": "dashboard",
+          "screen": "showcase-dashboard"
+        },
+        {
+          "id": "board",
+          "label": "{{ t('nav.tasks_and_progress', 'Tasks and progress') }}",
+          "icon": "project",
+          "screen": "showcase-tasks"
+        },
+        {
+          "id": "table",
+          "label": "{{ t('nav.data_table', 'Data table') }}",
+          "icon": "table",
+          "screen": "showcase-datatable"
+        }
+      ],
+      "more": [
+        {
+          "id": "advanced-tables",
+          "label": "{{ t('nav.advanced_tables', 'Advanced tables') }}",
+          "icon": "insert-row-below",
+          "screen": "showcase-advanced-tables"
+        },
+        {
+          "id": "views",
+          "label": "{{ t('nav.procedures_and_views', 'Procedures and views') }}",
+          "icon": "deployment-unit",
+          "screen": "showcase-views"
+        }
+      ],
+      "moreLabel": "{{ t('nav.more_showcase_pages', 'More showcase pages') }}"
+    }
   },
   "areas": [
     {

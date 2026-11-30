@@ -1,6 +1,11 @@
 import type { ExpressionEngine } from 'expressions';
-import type { NavigationDefinition, NavigationItem } from 'schema';
+import type { NavigationDefinition, NavigationItem, NavigationTab, NavigationTabBar } from 'schema';
 import { checkScreenExpressions } from './expression-check';
+
+/** The parts of a bar of links, whichever its form: its links, the items of its menu (none without one) and the name of the menu. */
+export function tabBarParts(bar: NavigationTabBar): { items: readonly NavigationTab[]; more: readonly NavigationTab[]; moreLabel?: string } {
+  return Array.isArray(bar) ? { items: bar, more: [] } : { items: bar.items, more: bar.more ?? [], moreLabel: bar.moreLabel };
+}
 
 export interface NavigationIssue {
   path: string;
@@ -45,11 +50,12 @@ export function checkNavigation(definition: NavigationDefinition, engine: Expres
   // So does the top bar.
   const bar = definition.topBar?.screen;
   if (bar && knownScreens && !knownScreens.has(bar)) issues.push({ path: '/topBar/screen', message: `unknown screen "${bar}"` });
-  // And the items of the bars of links: identifiers unique in their bar, screens of the application.
-  for (const [name, tabs] of Object.entries(definition.tabBars ?? {})) {
+  // And the items of the bars of links and of their menus: identifiers unique in their bar, screens of the application.
+  for (const [name, tabBar] of Object.entries(definition.tabBars ?? {})) {
     const ids = new Map<string, string>();
-    tabs.forEach((tab, i) => {
-      const here = `/tabBars/${name}/${i}`;
+    const { items, more } = tabBarParts(tabBar);
+    const base = Array.isArray(tabBar) ? `/tabBars/${name}` : `/tabBars/${name}/items`;
+    [...items.map((tab, i) => ({ tab, here: `${base}/${i}` })), ...more.map((tab, i) => ({ tab, here: `/tabBars/${name}/more/${i}` }))].forEach(({ tab, here }) => {
       const previous = ids.get(tab.id);
       if (previous) issues.push({ path: here, message: `duplicate identifier "${tab.id}" (already used in ${previous})` });
       else ids.set(tab.id, here);

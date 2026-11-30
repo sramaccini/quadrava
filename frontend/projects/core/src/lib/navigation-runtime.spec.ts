@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { ExpressionEngine } from 'expressions';
 import type { NavigationDefinition } from 'schema';
-import { checkNavigation } from './navigation-check';
+import { checkNavigation, tabBarParts } from './navigation-check';
 import { NavigationRuntime } from './navigation-runtime';
 import { I18n } from './i18n';
 import type { Authorization, UserProvider } from './ports';
@@ -172,6 +172,28 @@ describe('NavigationRuntime: user menu and settings', () => {
       other: [{ id: 'summary', label: 'Summary', screen: 'summary' }],
     };
     expect(checkNavigation({ ...withExtras, tabBars }, engine, screens).map((i) => i.path)).toEqual(['/tabBars/project/2', '/tabBars/project/2/screen', '/tabBars/project/1/label']);
+  });
+
+  it('a bar with a menu at its end: its links and the items of the menu share the identifiers and are checked alike', () => {
+    const engine = new ExpressionEngine({ can: () => false });
+    const screens = new Set(['invoice-new', 'order-list', 'invoice-list', 'x', 'y', 'profile', 'billing', 'z', 'alert-settings', 'admin-settings', 'summary', 'settings']);
+    const tabBars = {
+      project: {
+        items: [{ id: 'summary', label: 'Summary', screen: 'summary' }],
+        more: [
+          { id: 'settings', label: 'Settings', screen: 'settings', visibleIf: '{{ oops( }}' },
+          { id: 'summary', label: 'Log', screen: 'audit-log' },
+        ],
+        moreLabel: 'Project settings',
+      },
+    };
+    expect(checkNavigation({ ...withExtras, tabBars }, engine, screens).map((i) => i.path)).toEqual([
+      '/tabBars/project/more/1',
+      '/tabBars/project/more/1/screen',
+      '/tabBars/project/more/0/visibleIf',
+    ]);
+    expect(tabBarParts(tabBars.project)).toEqual({ items: tabBars.project.items, more: tabBars.project.more, moreLabel: 'Project settings' });
+    expect(tabBarParts(tabBars.project.items)).toEqual({ items: tabBars.project.items, more: [] });
   });
 });
 

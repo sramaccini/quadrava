@@ -729,5 +729,6 @@
   "showcase_tasks.open_tasks": "Attività aperte",
   "showcase_tasks.workload": "Carico di lavoro",
   "showcase_dashboard.invoices": "Fatture",
-  "showcase_dashboard.recent_activity": "Attività recenti"
+  "showcase_dashboard.recent_activity": "Attività recenti",
+  "nav.more_showcase_pages": "Altre pagine della vetrina"
 }

@@ -41,7 +41,7 @@ Rules common to all components, new ones included:
 | `squareChart` | Compact square columns for dense time-series data. |
 | `graph` | Nodes and connections laid out from left to right, for example a workflow (§ 2.35). |
 | `search` | A search box that asks a data source as the user types and lists the results under it, for example in the top bar (§ 2.41). |
-| Bar of links | `tabBars` in the navigation and `tabBar` on the screens: the pages that belong together (Summary, List, Board) as links under the title, the current one highlighted (§ 2.43). |
+| Bar of links | `tabBars` in the navigation and `tabBar` on the screens: the pages that belong together (Summary, List, Board) as links under the title, the current one highlighted, and a «…» menu at the end for the other pages (§ 2.43). |
 | Fields | `text`, `number`, `select`, `checkbox`, `date`, `textarea`, `datetime`, `radio`, `switch`, `multiselect`, `tags`, `lookup`, `file`, `repeater`, `richtext` (§ 2.26). |
 | Cell formats | `text`, `number`, `currency`, `percent`, `date`, `datetime`, `relative`, `boolean`, `badge`, `markdown`, `image`, `progress`. `progress` draws a value from 0 to 100 as a bar with the number next to it («45 %», `decimals` none if absent), like the share of work of each person in a report; values outside 0–100 fill the bar to its end, and screen readers read the number. `image` draws a small picture from the address in the value (a path of the application, https or an embedded image; anything else draws nothing), with the name of the file for screen readers (§ 2.40). `relative` shows a date as its distance from now («3 days ago», «yesterday», «in 2 hours»; with `Intl.RelativeTimeFormat`, in the language of the user), with the full date as tooltip and, for screen readers, as text; a date without time counts calendar days («today»). In tables and in the detail. |
 | Steps | `set`, `call` (with `as` and `onError`), `refresh`, `navigate`, `toast`, `confirm`, `dialog`, `view` and `popover` (§ 2.11), `validate`, `print`, `focus`, `export`, `download`, `copy` and `copyLink` (§ 2.22), `preview` (§ 2.40), `openScreen` and `close` (§ 2.41), `if` and `run`; named sequences in `actions` (§ 2.22b); `set` on a field of a form (§ 2.42). |
@@ -1561,14 +1561,44 @@ between as tabs. The bar is defined once in the navigation, by name, and each sc
   its parameters: a Board item that links to the first board of the project stays current on every board. A link
   opens its screen in the application; with Ctrl, Shift or the middle button the
   browser opens its address in a new tab.
-- **Checks.** The navigation check reports an item whose screen does not exist and identifiers repeated in a bar;
+- **A menu at the end of the bar.** Pages that are used less, such as the settings of a project, go in a «…» menu
+  after the links (as in Jira). The bar becomes an object with its links in `items` and the menu in `more`; the
+  plain list keeps working:
+
+  ```json
+  "project": {
+    "items": [ … the links … ],
+    "more": [
+      { "id": "settings", "label": "{{ t('project.settings', 'Settings') }}", "icon": "setting",
+        "screen": "project-settings", "params": { "project": "{{ params.project }}" },
+        "visibleIf": "{{ has(data.project) && data.project._perm.edit }}" },
+      { "id": "webhooks", "label": "{{ t('project.webhooks', 'Webhooks') }}", "icon": "api",
+        "screen": "project-webhooks", "params": { "project": "{{ params.project }}" }, "requires": "projects.webhooks.manage" } ],
+    "moreLabel": "{{ t('project.more', 'Project settings') }}" }
+  ```
+
+  ```
+   ▦ Summary    ▤ Board    ▥ Reports    ⋯
+                                        ┌──────────────┐
+                                        │ ⚙ Settings   │
+                                        │ ⌁ Webhooks   │
+                                        └──────────────┘
+  ```
+
+  The items of the menu have the same fields as the links and are resolved on the screen shown in the same way. The
+  button shows the icon alone; `moreLabel` is its name for screen readers and its tooltip («More» if absent). It is
+  underlined when the screen shown is one of its items, which is marked `aria-current="page"` in the menu. Without
+  items the user may see, there is no button. From the keyboard it is a menu button: Enter opens it on the first
+  item, the arrows, Home and End move, Enter or Space open the page, Esc closes.
+- **Checks.** The navigation check reports an item whose screen does not exist and identifiers repeated in a bar (links and menu together);
   `quadrava validate` also reports a screen whose `tabBar` is not in the navigation. At run time such a screen shows
   no bar.
 - The bar is drawn on the pages of the runtime only: a screen in a window (`openScreen`), in the settings or in the
   top bar has none. The core shell leaves a place for it in the header (content marked `lcScreenTabs`), filled by the
   host application with `lc-tab-bar` of `components`.
 - In the demo the screens «Dashboard», «Tasks and progress» and «Data table» of the showcase share the bar
-  `showcase-work`.
+  `showcase-work`, whose «…» menu («More showcase pages») opens «Advanced tables» (which shows the bar too, with the
+  button underlined) and «Procedures and views».
 
 
 - **Loading data sources.** A GET data source reloads by itself only if the resolved request (URL and parameters) changes. A state change that does not touch the request (a selection, a wizard step, a chosen node) does not trigger new calls; to reload anyway, use the `refresh` step.

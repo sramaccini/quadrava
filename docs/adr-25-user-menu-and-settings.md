@@ -99,3 +99,9 @@ each screen copies the same list many times. The navigation document gains a thi
   marked `lcScreenTabs`) and the runtime fills it with `lc-tab-bar`, so `core` does not need the navigation or icons;
 - `checkNavigation` checks the screens and identifiers of the bars; `quadrava validate` also reports a `tabBar` that is
   not in the navigation.
+
+Request Q67 (November 2026): the settings pages of a project (Settings, Administration log, Webhooks) go in a «…» menu
+at the end of its bar, as in Jira, instead of a menu button placed on each screen. A bar can be an object: its links in
+`items`, the items of the menu in `more` (the same fields, resolved on the screen shown) and the name of the icon-only
+button in `moreLabel`. The plain list stays valid, so existing navigation documents do not change; `tabBarParts` reads
+both forms for the check, the runtime and the editor.
