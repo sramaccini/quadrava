@@ -26,6 +26,13 @@ describe('indicators (KPI)', () => {
     expect(h.el.querySelector('lc-stats dt .help')?.getAttribute('aria-label')).toBe('Invoices issued');
   });
 
+  it('the key "" in valueKeys gives the empty value a text instead of a dash', async () => {
+    const empty: NodeDefinition = { type: 'stats', source: 'summary', items: [{ label: 'Owner', field: 'owner', valueKeys: { '': 'lc.no' } }, { label: 'Other', field: 'other' }] };
+    const h = await renderScreen({ components: [empty], dataSources, respond: () => ({ owner: '', other: '' }) });
+    await h.until(() => values(h.el)[0] !== '…', 'values');
+    expect(values(h.el)).toEqual(['No', '—']);
+  });
+
   it('a service error becomes a message, not a wrong indicator', async () => {
     const h = await renderScreen({
       components: [stats],

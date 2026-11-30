@@ -24,6 +24,18 @@ describe('formatValue', () => {
     expect(valueTranslationKey('push', 'values.events')).toBe('values.events.push');
   });
 
+  it('the key "" in valueKeys translates the empty value: "", null and missing', () => {
+    const labels = { yes: 'Yes', no: 'No', translate: (key: string, raw: string): string => (key === 'summary.unassigned' ? 'Unassigned' : raw) };
+    const spec = { valueKey: 'people', valueKeys: { '': 'summary.unassigned' } };
+    expect(formatValue('', spec, 'en-GB', labels).text).toBe('Unassigned');
+    expect(formatValue(null, spec, 'en-GB', labels).text).toBe('Unassigned');
+    expect(formatValue(undefined, spec, 'en-GB', labels).text).toBe('Unassigned');
+    expect(formatValue('', { ...spec, format: 'badge' }, 'en-GB', labels)).toEqual({ text: 'Unassigned', tone: 'neutral' });
+    // Without the key the empty value stays blank; a missing translation stays blank too.
+    expect(formatValue(null, { valueKey: 'people' }, 'en-GB', labels).text).toBe('');
+    expect(formatValue('', { valueKeys: { '': 'summary.missing' } }, 'en-GB', labels).text).toBe('');
+  });
+
   it('by default formats in British English: amounts, numbers, percentages, dates and Yes/No', () => {
     expect(plain(formatValue(12500, { format: 'currency' }).text)).toBe('€12,500.00');
     expect(plain(formatValue(12500.5, { format: 'number' }).text)).toBe('12,500.5');

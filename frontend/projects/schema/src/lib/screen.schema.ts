@@ -3968,14 +3968,13 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
           "type": "object",
           "maxProperties": 100,
           "propertyNames": {
-            "minLength": 1,
             "maxLength": 200
           },
           "additionalProperties": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_.-]{1,200}$"
           },
-          "description": "Translation keys of single shown values, by value, for values that cannot be part of a key, for example {\"*\": \"values.events.all\"}: the text of * is then t('values.events.all'). They come before valueKey; a missing key shows the value. Badge colours stay tied to the original value."
+          "description": "Translation keys of single shown values, by value, for values that cannot be part of a key, for example {\"*\": \"values.events.all\"}: the text of * is then t('values.events.all'). The key \"\" is the empty value (\"\", null or missing), for example {\"\": \"summary.unassigned\"}. They come before valueKey; a missing key shows the value. Badge colours stay tied to the original value."
         },
         "decimals": {
           "type": "integer",
@@ -4308,14 +4307,13 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
           "type": "object",
           "maxProperties": 100,
           "propertyNames": {
-            "minLength": 1,
             "maxLength": 200
           },
           "additionalProperties": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_.-]{1,200}$"
           },
-          "description": "Translation keys of single shown values, by value, for values that cannot be part of a key, for example {\"*\": \"values.events.all\"}: the text of * is then t('values.events.all'). They come before valueKey; a missing key shows the value. Badge colours stay tied to the original value."
+          "description": "Translation keys of single shown values, by value, for values that cannot be part of a key, for example {\"*\": \"values.events.all\"}: the text of * is then t('values.events.all'). The key \"\" is the empty value (\"\", null or missing), for example {\"\": \"summary.unassigned\"}. They come before valueKey; a missing key shows the value. Badge colours stay tied to the original value."
         },
         "tone": {
           "$ref": "#/$defs/tone",

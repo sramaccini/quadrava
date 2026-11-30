@@ -369,7 +369,7 @@ export interface ColumnDefinition {
   format?: CellFormat;
   /** Prefix of the translation keys of the shown values (`<prefix>.<value>`); badges stay tied to the original value. */
   valueKey?: string;
-  /** Translation keys of single shown values, by value (a value such as `*` cannot be part of a key); before `valueKey`. */
+  /** Translation keys of single shown values, by value (a value such as `*` cannot be part of a key; `""` is the empty value); before `valueKey`. */
   valueKeys?: Record<string, string>;
   /** Decimals for `number` (up to 2 if absent) and `progress` (none if absent). */
   decimals?: number;

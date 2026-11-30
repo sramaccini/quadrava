@@ -178,7 +178,7 @@ and `after` / `before` compare such values as instants. In the showcase «Fields
 
 **A value outside the options.** When the value of a `select`, `multiselect` or `radio` field is not among its `options` (for example a status a service added, `triage` where the options are `open` and `closed`), it is shown as it is, after the options, translated with `optionKey` like them (`values.status.triage`) or else as the value itself, instead of an empty field. The user can keep it or choose an option; the service checks the value anyway.
 
-**A value that cannot be part of a key.** Catalogue keys hold letters, digits, `.`, `-` and `_`: an option such as `*` (every event) has no `<prefix>.<value>` key. `optionKeys` gives such values a key of their own, before `optionKey`; on table columns and stats `valueKeys` does the same before `valueKey`. A missing key shows the value.
+**A value that cannot be part of a key.** Catalogue keys hold letters, digits, `.`, `-` and `_`: an option such as `*` (every event) has no `<prefix>.<value>` key. `optionKeys` gives such values a key of their own, before `optionKey`; on table columns and stats `valueKeys` does the same before `valueKey`. A missing key shows the value. On columns and stats the key `""` stands for the empty value (`""`, `null` or a missing field): `"valueKeys": { "": "summary.unassigned" }` shows «Unassigned» for the issues assigned to nobody, where the cell would otherwise be blank.
 
 ```json
 { "name": "events", "type": "multiselect", "options": ["*", "push", "tag"],

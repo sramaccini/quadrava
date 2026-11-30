@@ -12,6 +12,11 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- The empty value in `valueKeys` on table columns and stats: the key `""` translates `""`, `null` and a missing field,
+  for example `"valueKeys": { "": "summary.unassigned" }` to show «Unassigned» where the cell would be blank.
+
 ## [0.40.0] - 2026-11-30
 
 ### Added

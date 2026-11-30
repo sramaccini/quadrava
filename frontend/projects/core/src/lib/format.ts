@@ -94,6 +94,11 @@ function calendarDistance(diff: number, format: Intl.RelativeTimeFormat): string
  * `now` is the moment the `relative` format measures from (the current time if absent).
  */
 export function formatValue(value: unknown, spec: FormatSpec, locale = 'en-GB', labels: FormatLabels = { yes: 'Yes', no: 'No' }, now = Date.now()): FormattedValue {
+  // The empty value (null, missing or "") has its own key under "" in valueKeys, for example «Unassigned».
+  if ((value === null || value === undefined || value === '') && spec.valueKeys && Object.hasOwn(spec.valueKeys, '')) {
+    const text = labels.translate ? labels.translate(spec.valueKeys[''], '') : '';
+    return spec.format === 'badge' ? { text, tone: 'neutral' } : { text };
+  }
   if (value === null || value === undefined) return { text: '' };
   // A list of texts or numbers (the tags of a row): its items, each formatted, separated by commas.
   if (Array.isArray(value) && spec.format !== 'badge' && value.every((item) => typeof item === 'string' || typeof item === 'number')) {
