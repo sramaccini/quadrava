@@ -127,6 +127,22 @@ export const NAVIGATION_SCHEMA: Record<string, unknown> = {
         "$ref": "#/$defs/leaf"
       }
     },
+    "tabBars": {
+      "type": "object",
+      "description": "Bars of links between screens that belong together, such as the pages of a project (Summary, List, Board, Backlog), by name: defined once here and drawn under the title of every screen that names its bar with tabBar. The item of the screen shown is highlighted. No bars if absent.",
+      "maxProperties": 20,
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 12,
+        "items": {
+          "$ref": "#/$defs/tab"
+        }
+      }
+    },
     "settings": {
       "type": "array",
       "description": "Sections of the application in the settings dialog, after the built-in «General» tab: each one is a tab that draws a screen of the application (for example a form read with a GET and saved with a PUT). Sections the user may not see (requires, visibleIf) are left out.",
@@ -195,6 +211,45 @@ export const NAVIGATION_SCHEMA: Record<string, unknown> = {
           "items": {
             "$ref": "#/$defs/item1"
           }
+        }
+      }
+    },
+    "tab": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "screen"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Identifier of the item in kebab-case, unique in its bar."
+        },
+        "label": {
+          "$ref": "#/$defs/label",
+          "description": "Text of the item: plain text or an expression such as {{ t('project.board', 'Board') }}, resolved on the screen shown (params, data)."
+        },
+        "icon": {
+          "$ref": "#/$defs/icon",
+          "description": "Name of an icon of the built-in set (for example file-plus, search, package), of Ant Design (for example share-alt, team) or of an asset pack of the application, as pack/name (for example acme/truck). An unknown name shows no icon."
+        },
+        "screen": {
+          "$ref": "#/$defs/id",
+          "description": "Screen opened by the item. The item is highlighted on that screen, when its parameters are those of the screen shown."
+        },
+        "params": {
+          "type": "object",
+          "description": "Parameters of the screen opened, resolved on the screen shown, for example { \"project\": \"{{ params.project }}\" } to keep the project of the page in every item."
+        },
+        "requires": {
+          "$ref": "#/$defs/permission",
+          "description": "Permission (domain.resource.action) the user needs to see the item. The bar is only a convenience: the screen and the back end check permissions again."
+        },
+        "visibleIf": {
+          "$ref": "#/$defs/expression",
+          "description": "Condition for showing the item, resolved on the screen shown; an error hides it. Always shown if absent."
         }
       }
     },

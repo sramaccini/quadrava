@@ -21,6 +21,10 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 - `item` and `groupBy: "day"` on `comments`, for a feed of the activity of many items: under the author the label of
   the item a row belongs to (a link to its screen with `navigate`) and its status as a badge; the rows under a
   heading for each day (Today, Yesterday, the date).
+- Bars of links between screens that belong together: `tabBars` in the navigation, defined once by name, and
+  `tabBar` on each screen that shows one under its title, with the current page highlighted (`lc-tab-bar` in
+  `components`, a place for it in the header of `lc-screen`). `quadrava validate` reports a bar that does not exist
+  and the unknown screens of a bar.
 
 ## [0.37.1] - 2026-11-30
 

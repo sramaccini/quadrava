@@ -158,6 +158,21 @@ describe('NavigationRuntime: user menu and settings', () => {
     expect(checkNavigation({ ...withExtras, topBar: { screen: 'top-bar' } }, engine, screens).map((i) => [i.path, i.message])).toEqual([['/topBar/screen', 'unknown screen "top-bar"']]);
     expect(checkNavigation({ ...withExtras, topBar: { screen: 'top-bar' } }, engine, new Set([...screens, 'top-bar']))).toEqual([]);
   });
+
+  it('checkNavigation looks at the bars of links: their screens, identifiers unique in each bar, expressions', () => {
+    const engine = new ExpressionEngine({ can: () => false });
+    const screens = new Set(['invoice-new', 'order-list', 'invoice-list', 'x', 'y', 'profile', 'billing', 'z', 'alert-settings', 'admin-settings', 'summary', 'board']);
+    const tabBars = {
+      project: [
+        { id: 'summary', label: 'Summary', screen: 'summary', params: { project: '{{ params.project }}' } },
+        { id: 'board', label: '{{ t(', screen: 'board' },
+        { id: 'summary', label: 'Again', screen: 'backlog' },
+      ],
+      // The same identifier in another bar is not a duplicate.
+      other: [{ id: 'summary', label: 'Summary', screen: 'summary' }],
+    };
+    expect(checkNavigation({ ...withExtras, tabBars }, engine, screens).map((i) => i.path)).toEqual(['/tabBars/project/2', '/tabBars/project/2/screen', '/tabBars/project/1/label']);
+  });
 });
 
 describe('checkNavigation', () => {

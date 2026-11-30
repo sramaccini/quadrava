@@ -32,6 +32,7 @@ export * from './lib/comments.component';
 export * from './lib/search.component';
 export * from './lib/icon.component';
 export * from './lib/sidebar.component';
+export * from './lib/tab-bar.component';
 export * from './lib/user-menu.component';
 export * from './lib/messages';
 export * from './lib/shell-messages';

@@ -99,6 +99,19 @@ describe('quadrava validate', () => {
     assert.match(stderr, /navigation\.json \/settings\/\d+\/screen: unknown screen "no-such-screen"/);
   });
 
+  it('reports a bar of links with an unknown screen, and a screen that names a bar the navigation does not have', async () => {
+    const dir = project((d) => {
+      change(d, 'navigation.json', (n) => ({ ...n, tabBars: { orders: [{ id: 'list', label: 'List', screen: 'order-list' }, { id: 'board', label: 'Board', screen: 'no-such-board' }] } }));
+      change(d, 'screens/order-list.json', (s) => ({ ...s, tabBar: 'orders' }));
+      change(d, 'screens/order-detail.json', (s) => ({ ...s, tabBar: 'no-such-bar' }));
+    });
+    const { code, stderr } = await run(['validate', dir]);
+    assert.equal(code, 1);
+    assert.match(stderr, /navigation\.json \/tabBars\/orders\/1\/screen: unknown screen "no-such-board"/);
+    assert.match(stderr, /order-detail\.json \/tabBar: names the bar of links «no-such-bar», which is not in the tabBars of the navigation/);
+    assert.doesNotMatch(stderr, /order-list\.json \/tabBar/);
+  });
+
   it('reports a missing manifest and a data source reference that does not resolve', async () => {
     const dir = project((d) => {
       rmSync(join(d, 'project.json'));

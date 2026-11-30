@@ -3,6 +3,7 @@
   "screen": "showcase-datatable",
   "title": "{{ t('showcase_datatable.showcase_data_table', 'Showcase: data table') }}",
   "description": "{{ t('showcase_datatable.columns_you_can_filter_sort_and', 'Columns you can filter, sort and group by, with totals per group.') }}",
+  "tabBar": "showcase-work",
   "requires": "showcase.components.read",
   "dataSources": {
     "transactions": {

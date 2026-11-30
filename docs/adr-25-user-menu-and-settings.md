@@ -82,3 +82,19 @@ row per kind of message, the labels in the user's language. The demo has the sam
 - `checkNavigation` checks their identifiers and screens too; the registry of the commercial edition sees their screens
   as references, as it does for the side menu.
 - BFF contract 0.4: the BFF forwards `Accept-Language` to the services.
+
+## Amendment (November 2026): bars of links between screens
+
+Request Q63 of OpenDevTrack: the pages of a project (Summary, List, Board, Backlog, Reports) are separate screens that
+the user moves between as tabs, with the project of the page kept in every link. Repeating a row of `link` components on
+each screen copies the same list many times. The navigation document gains a third list of the same kind, `tabBars`:
+
+- bars by name, each a list of items with `id`, `label`, `icon`, `screen`, `params`, `requires` and `visibleIf`; a
+  screen shows one under its title by naming it with `tabBar`;
+- unlike the items of the menus, labels, `params` and `visibleIf` are resolved on the screen shown, so
+  `{{ params.project }}` carries the project of the page; the item of the screen shown, with the same parameters, is
+  the current page (`aria-current="page"`);
+- the bar is the shell's, not a component of the screen: the core shell leaves a place for it in the header (content
+  marked `lcScreenTabs`) and the runtime fills it with `lc-tab-bar`, so `core` does not need the navigation or icons;
+- `checkNavigation` checks the screens and identifiers of the bars; `quadrava validate` also reports a `tabBar` that is
+  not in the navigation.

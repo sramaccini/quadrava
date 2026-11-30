@@ -166,7 +166,8 @@ function checkAssets(documents: ProjectDocument[], issues: Issue[], notices: Iss
 
 /**
  * The navigation as the runtime checks it at start-up, where a problem refuses the whole menu: unique identifiers, a
- * `default` that is an area, screens that are in screens/ (user menu and settings included).
+ * `default` that is an area, screens that are in screens/ (user menu, settings and bars of links included). The bar a
+ * screen names with `tabBar` is one of the navigation.
  */
 function checkNavigationDocument(documents: ProjectDocument[], issues: Issue[]): void {
   const navigation = documents.find((d) => d.kind === 'navigation');
@@ -176,6 +177,11 @@ function checkNavigationDocument(documents: ProjectDocument[], issues: Issue[]):
     // The expressions are checked with the other documents (checkExpressions), with their text in the message.
     if (issue.message.startsWith('invalid expression')) continue;
     issues.push({ file: navigation.file, path: issue.path, message: issue.message });
+  }
+  const bars = ((navigation.doc as Json)['tabBars'] ?? {}) as Json;
+  for (const { file, doc } of documents.filter((d) => d.kind === 'screen')) {
+    const bar = (doc as Json)['tabBar'];
+    if (typeof bar === 'string' && !Object.hasOwn(bars, bar)) issues.push({ file, path: '/tabBar', message: `names the bar of links «${bar}», which is not in the tabBars of the navigation` });
   }
 }
 

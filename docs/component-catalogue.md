@@ -41,6 +41,7 @@ Rules common to all components, new ones included:
 | `squareChart` | Compact square columns for dense time-series data. |
 | `graph` | Nodes and connections laid out from left to right, for example a workflow (§ 2.35). |
 | `search` | A search box that asks a data source as the user types and lists the results under it, for example in the top bar (§ 2.41). |
+| Bar of links | `tabBars` in the navigation and `tabBar` on the screens: the pages that belong together (Summary, List, Board) as links under the title, the current one highlighted (§ 2.43). |
 | Fields | `text`, `number`, `select`, `checkbox`, `date`, `textarea`, `datetime`, `radio`, `switch`, `multiselect`, `tags`, `lookup`, `file`, `repeater`, `richtext` (§ 2.26). |
 | Cell formats | `text`, `number`, `currency`, `percent`, `date`, `datetime`, `relative`, `boolean`, `badge`, `markdown`, `image`, `progress`. `progress` draws a value from 0 to 100 as a bar with the number next to it («45 %», `decimals` none if absent), like the share of work of each person in a report; values outside 0–100 fill the bar to its end, and screen readers read the number. `image` draws a small picture from the address in the value (a path of the application, https or an embedded image; anything else draws nothing), with the name of the file for screen readers (§ 2.40). `relative` shows a date as its distance from now («3 days ago», «yesterday», «in 2 hours»; with `Intl.RelativeTimeFormat`, in the language of the user), with the full date as tooltip and, for screen readers, as text; a date without time counts calendar days («today»). In tables and in the detail. |
 | Steps | `set`, `call` (with `as` and `onError`), `refresh`, `navigate`, `toast`, `confirm`, `dialog`, `view` and `popover` (§ 2.11), `validate`, `print`, `focus`, `export`, `download`, `copy` and `copyLink` (§ 2.22), `preview` (§ 2.40), `openScreen` and `close` (§ 2.41), `if` and `run`; named sequences in `actions` (§ 2.22b); `set` on a field of a form (§ 2.42). |
@@ -1524,6 +1525,48 @@ A new issue takes the description template and the custom fields of the type the
   changes, as it does for the state. It loads once the form is drawn. Put the value in `params` rather than in the path:
   an empty value leaves the parameter out (all the fields of the project), while a path with an empty value is an error.
   Lookups and suggestions of the fields of a form already see `form` in their requests.
+
+### 2.43 Bars of links between screens
+
+The pages of a project in a tracker (Summary, List, Board, Backlog, Reports) are separate screens that the user moves
+between as tabs. The bar is defined once in the navigation, by name, and each screen that shows it names it:
+
+```json
+"tabBars": {
+  "project": [
+    { "id": "summary", "label": "{{ t('project.summary', 'Summary') }}", "icon": "dashboard",
+      "screen": "project-summary", "params": { "project": "{{ params.project }}" } },
+    { "id": "board", "label": "{{ t('project.board', 'Board') }}", "icon": "project",
+      "screen": "project-board", "params": { "project": "{{ params.project }}" } },
+    { "id": "reports", "label": "{{ t('project.reports', 'Reports') }}", "icon": "bar-chart",
+      "screen": "project-reports", "params": { "project": "{{ params.project }}" }, "requires": "projects.reports.read" } ] }
+```
+
+```json
+{ "schemaVersion": "1.0", "screen": "project-board", "title": "{{ t('project.board', 'Board') }}", "tabBar": "project", … }
+```
+
+```
+ Projects › QD › Board
+ Board
+ ▦ Summary    ▤ Board    ▥ Reports
+              ━━━━━━━
+```
+
+- **Under the title** of the screen, as a navigation landmark («Pages») with a link for each item. Labels, `params`
+  and `visibleIf` are resolved on the screen shown, so `{{ params.project }}` keeps the project of the page in every
+  link; items the user may not see (`requires`, `visibleIf`, an empty label) are left out.
+- **The current item** is the one whose screen is shown with the same parameters: it is underlined and marked with
+  `aria-current="page"`. A link opens its screen in the application; with Ctrl, Shift or the middle button the
+  browser opens its address in a new tab.
+- **Checks.** The navigation check reports an item whose screen does not exist and identifiers repeated in a bar;
+  `quadrava validate` also reports a screen whose `tabBar` is not in the navigation. At run time such a screen shows
+  no bar.
+- The bar is drawn on the pages of the runtime only: a screen in a window (`openScreen`), in the settings or in the
+  top bar has none. The core shell leaves a place for it in the header (content marked `lcScreenTabs`), filled by the
+  host application with `lc-tab-bar` of `components`.
+- In the demo the screens «Dashboard», «Tasks and progress» and «Data table» of the showcase share the bar
+  `showcase-work`.
 
 
 - **Loading data sources.** A GET data source reloads by itself only if the resolved request (URL and parameters) changes. A state change that does not touch the request (a selection, a wizard step, a chosen node) does not trigger new calls; to reload anyway, use the `refresh` step.

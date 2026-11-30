@@ -39,6 +39,28 @@
   "topBar": {
     "screen": "top-bar"
   },
+  "tabBars": {
+    "showcase-work": [
+      {
+        "id": "dashboard",
+        "label": "{{ t('nav.dashboard', 'Dashboard') }}",
+        "icon": "dashboard",
+        "screen": "showcase-dashboard"
+      },
+      {
+        "id": "board",
+        "label": "{{ t('nav.tasks_and_progress', 'Tasks and progress') }}",
+        "icon": "project",
+        "screen": "showcase-tasks"
+      },
+      {
+        "id": "table",
+        "label": "{{ t('nav.data_table', 'Data table') }}",
+        "icon": "table",
+        "screen": "showcase-datatable"
+      }
+    ]
+  },
   "areas": [
     {
       "id": "invoice-entry",

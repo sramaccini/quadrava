@@ -45,6 +45,17 @@ export function checkNavigation(definition: NavigationDefinition, engine: Expres
   // So does the top bar.
   const bar = definition.topBar?.screen;
   if (bar && knownScreens && !knownScreens.has(bar)) issues.push({ path: '/topBar/screen', message: `unknown screen "${bar}"` });
+  // And the items of the bars of links: identifiers unique in their bar, screens of the application.
+  for (const [name, tabs] of Object.entries(definition.tabBars ?? {})) {
+    const ids = new Map<string, string>();
+    tabs.forEach((tab, i) => {
+      const here = `/tabBars/${name}/${i}`;
+      const previous = ids.get(tab.id);
+      if (previous) issues.push({ path: here, message: `duplicate identifier "${tab.id}" (already used in ${previous})` });
+      else ids.set(tab.id, here);
+      if (knownScreens && !knownScreens.has(tab.screen)) issues.push({ path: `${here}/screen`, message: `unknown screen "${tab.screen}"` });
+    });
+  }
 
   if (definition.default && !definition.areas.some((u) => u.id === definition.default)) {
     issues.push({ path: '/default', message: `unknown default area "${definition.default}"` });

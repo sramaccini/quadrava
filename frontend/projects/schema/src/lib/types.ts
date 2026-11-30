@@ -964,6 +964,8 @@ export interface ScreenDefinition {
   title?: string;
   /** Path above the title, in place of the path in the menu; the last item is the screen itself. */
   breadcrumb?: BreadcrumbItem[];
+  /** Name of a bar of links of the navigation (`tabBars`), drawn under the title. */
+  tabBar?: string;
   description?: string;
   requires?: string;
   /**
@@ -1068,6 +1070,12 @@ export interface NavigationLeaf extends NavigationBase {
   params?: Record<string, string | number | boolean>;
 }
 
+/** Item of a bar of links between screens (`tabBars` of the navigation): its label and parameters are resolved on the screen shown. */
+export interface NavigationTab extends NavigationBase {
+  screen: string;
+  params?: Record<string, unknown>;
+}
+
 export interface NavigationGroup2 extends NavigationBase {
   children: NavigationLeaf[];
 }
@@ -1120,6 +1128,8 @@ export interface NavigationDefinition {
   userMenu?: NavigationLeaf[];
   /** Sections of the application in the settings dialog, each drawing a screen in a tab (ADR-25). */
   settings?: NavigationLeaf[];
+  /** Bars of links between screens that belong together, by name; a screen names its bar with `tabBar`. */
+  tabBars?: Record<string, NavigationTab[]>;
   areas: NavigationArea[];
 }
 

@@ -3,6 +3,7 @@
   "screen": "showcase-dashboard",
   "title": "{{ t('showcase_dashboard.showcase_dashboard', 'Showcase: dashboard') }}",
   "description": "{{ t('showcase_dashboard.indicators_and_charts_computed_f', 'Indicators and charts computed from the service data.') }}",
+  "tabBar": "showcase-work",
   "requires": "showcase.components.read",
   "dataSources": {
     "summary": {

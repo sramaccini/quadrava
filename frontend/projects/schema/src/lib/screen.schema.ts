@@ -26,6 +26,11 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
       "type": "string",
       "description": "Title shown at the top of the screen: plain text or an expression such as {{ t('orders.title', 'Orders') }}. No heading if absent."
     },
+    "tabBar": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Name of a bar of links of the navigation (tabBars), drawn under the title: the pages of a project, for example, each a link with the parameters of this screen, with the item of this screen highlighted. No bar if absent."
+    },
     "breadcrumb": {
       "type": "array",
       "minItems": 1,

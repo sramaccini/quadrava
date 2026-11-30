@@ -9,7 +9,7 @@ import { ScreenView } from './screen-view.component';
   selector: 'lc-screen-page',
   imports: [ScreenView],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<lc-screen-view [name]="name()" [params]="params()" [breadcrumb]="breadcrumb()" />`,
+  template: `<lc-screen-view [name]="name()" [params]="params()" [breadcrumb]="breadcrumb()" [tabBars]="tabBars()" />`,
 })
 export class ScreenPage {
   private readonly route = inject(ActivatedRoute);
@@ -25,6 +25,8 @@ export class ScreenPage {
     return runtime.trail(here.area, here.screen, here.params) ?? [];
   });
 
+  /** The bars of links of the navigation, for the screen that names one (`tabBar`). */
+  protected readonly tabBars = computed(() => this.navigation.runtime()?.definition.tabBars ?? {});
   protected readonly name = computed(() => this.pathParams().get('screen') ?? '');
   /** The same parameters keep the same object: opening or closing the settings does not touch the screen. */
   protected readonly params = computed<Record<string, unknown>>(

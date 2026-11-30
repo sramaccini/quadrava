@@ -20,7 +20,10 @@ interface Crumb {
   readonly href?: string | null;
 }
 
-/** Shows an already validated screen: creates the runtime, checks `requires` and draws the top-level components. */
+/**
+ * Shows an already validated screen: creates the runtime, checks `requires` and draws the top-level components. The host
+ * application puts the bar of links of the screen (`tabBar`) in the header, as content marked `lcScreenTabs`.
+ */
 @Component({
   selector: 'lc-screen',
   imports: [NodeHostComponent, NzAlertModule, NzBreadCrumbModule, NzTypographyModule],
@@ -56,7 +59,7 @@ interface Crumb {
           </div>
         }
       } @else if (rt.allowed()) {
-        @if (rt.definition.title || crumbs().length) {
+        @if (rt.definition.title || crumbs().length || rt.definition.tabBar) {
           <header class="page-header">
             @if (crumbs().length) {
               <nz-breadcrumb [nzAutoGenerate]="false" nzSeparator="›" [attr.aria-label]="i18n.t('lc.breadcrumb')">
@@ -79,6 +82,8 @@ interface Crumb {
             @if (rt.definition.description) {
               <p class="description">{{ rt.text(rt.definition.description) }}</p>
             }
+            <!-- The bar of links of the screen (tabBar), drawn by the host application, which knows the navigation. -->
+            <ng-content select="[lcScreenTabs]" />
           </header>
         }
         <div class="page-body">
