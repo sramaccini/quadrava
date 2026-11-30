@@ -12,6 +12,8 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-11-30
+
 ### Fixed
 
 - The fields of a form that is not inline take the keys typed on the keyboard: the form cancelled every keydown
@@ -922,7 +924,8 @@ The first versioned release.
 - **Demo back end of the stack**: the event stream `/api/streams/tasks`, so that behind the BFF the live boards of the
   showcase follow the changes of other users.
 
-[Unreleased]: https://github.com/sramaccini/quadrava/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/sramaccini/quadrava/compare/v0.37.1...HEAD
+[0.37.1]: https://github.com/sramaccini/quadrava/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/sramaccini/quadrava/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/sramaccini/quadrava/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/sramaccini/quadrava/compare/v0.34.0...v0.35.0
