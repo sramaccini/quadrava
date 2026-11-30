@@ -203,6 +203,7 @@
           "format": "number",
           "decimals": 0,
           "height": 240,
+          "centerLabel": "{{ t('showcase_dashboard.invoices', 'Invoices') }}",
           "caption": "{{ t('showcase_dashboard.invoices_by_status', 'Invoices by status') }}"
         }
       ]

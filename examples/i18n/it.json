@@ -727,5 +727,6 @@
   "showcase_tasks.starter_thanks_text": "Grazie per ",
   "showcase_tasks.assignee": "Assegnatario",
   "showcase_tasks.open_tasks": "Attività aperte",
-  "showcase_tasks.workload": "Carico di lavoro"
+  "showcase_tasks.workload": "Carico di lavoro",
+  "showcase_dashboard.invoices": "Fatture"
 }

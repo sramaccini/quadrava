@@ -664,6 +664,8 @@ export interface ChartNode extends NodeBase {
   decimals?: number;
   height?: number;
   caption?: string;
+  /** For a pie: text under the total in the middle of the ring. */
+  centerLabel?: string;
   /** Stacked bars instead of side by side. */
   stacked?: boolean;
   /** Format of the values of the right axis (as `format` if absent). */

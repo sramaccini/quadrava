@@ -81,6 +81,29 @@ describe('charts', () => {
     expect(plain(h.el.querySelector('lc-chart text.total')?.textContent)).toBe('€3,600.00');
     expect(plain(h.el.querySelector('lc-chart path.mark title')?.textContent)).toBe('Jan 26: €1,200.00 (33.3%)');
     expect([...h.el.querySelectorAll('lc-chart .legend li')].map((li) => plain(li.textContent))).toEqual(['Jan 26', 'Feb 26', 'Mar 26']);
+    // Without centerLabel, only the total.
+    expect(h.el.querySelector('lc-chart text.center-label')).toBeNull();
+    expect(h.el.querySelector('lc-chart tfoot')).toBeNull();
+  });
+
+  it('pie with centerLabel: the text under the total, and both in the equivalent table', async () => {
+    const h = await renderScreen({
+      components: [{ ...chart('pie'), centerLabel: "{{ t('sales.total', 'Total sales') }}" } as NodeDefinition],
+      dataSources,
+      respond: () => rows,
+    });
+    await h.until(() => h.el.querySelectorAll('lc-chart path.mark').length === 3, 'slices');
+    expect(plain(h.el.querySelector('lc-chart text.total')?.textContent)).toBe('€3,600.00');
+    expect(plain(h.el.querySelector('lc-chart text.center-label')?.textContent)).toBe('Total sales');
+    const foot = (h.el.querySelector('lc-chart table') as HTMLTableElement).tFoot!;
+    expect([...foot.rows[0].cells].map((c) => plain(c.textContent))).toEqual(['Total sales', '€3,600.00']);
+    expect(h.reports).toEqual([]);
+  });
+
+  it('centerLabel belongs to the pie: bars ignore it', async () => {
+    const h = await renderScreen({ components: [{ ...chart('bar'), centerLabel: 'Total' } as NodeDefinition], dataSources, respond: () => rows });
+    await h.until(() => h.el.querySelectorAll('lc-chart rect.mark').length > 0, 'bars');
+    expect(h.el.querySelector('lc-chart text.center-label, lc-chart tfoot')).toBeNull();
   });
 
   it('thirty days: only the labels that fit, in short form on the axis, full in the tooltip and in the table', async () => {

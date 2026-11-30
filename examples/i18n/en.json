@@ -727,5 +727,6 @@
   "showcase_tasks.starter_thanks_text": "Thanks for ",
   "showcase_tasks.assignee": "Assignee",
   "showcase_tasks.open_tasks": "Open tasks",
-  "showcase_tasks.workload": "Workload"
+  "showcase_tasks.workload": "Workload",
+  "showcase_dashboard.invoices": "Invoices"
 }

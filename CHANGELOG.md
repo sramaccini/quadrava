@@ -16,6 +16,8 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 - The cell format `progress`: a value from 0 to 100 drawn as a bar with the number next to it, in tables, data tables
   and the detail.
+- `centerLabel` on a `pie` chart: a text under the total in the middle of the ring, also read with the total in the
+  equivalent table.
 
 ## [0.37.1] - 2026-11-30
 

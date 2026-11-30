@@ -2348,7 +2348,7 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
                   "line",
                   "pie"
                 ],
-                "description": "Bars, lines or pie (the pie uses the first series)."
+                "description": "Bars, lines or pie (the pie uses the first series and is a ring with the total in the middle)."
               },
               "source": {
                 "type": "string",
@@ -2410,6 +2410,10 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
               "caption": {
                 "type": "string",
                 "description": "Caption of the equivalent table read by screen readers."
+              },
+              "centerLabel": {
+                "type": "string",
+                "description": "For kind pie: text under the total in the middle of the ring, for example {{ t('reports.work_items', 'Work items') }}; it can contain {{ }}. Screen readers find it with the total in the equivalent table. (only the total if absent)"
               },
               "stacked": {
                 "type": "boolean",

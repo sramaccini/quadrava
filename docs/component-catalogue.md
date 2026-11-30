@@ -457,7 +457,7 @@ Month view with the events in the days (at most three, then «+n»). When the mo
   "format": "currency", "rightFormat": "percent", "height": 280 }
 ```
 
-`bar`, `line` and `pie` types, drawn in SVG by Quadrava (no external library) with the theme colours. Bars can be side by side or stacked (`stacked`, negatives downwards); a series can sit on a second axis on the right (`axis: "right"`, format `rightFormat`) and have its own type (`kind`), for combined charts such as bars plus a line. Every chart has a legend, values on hover and, for accessibility, an equivalent table readable by screen readers.
+`bar`, `line` and `pie` types, drawn in SVG by Quadrava (no external library) with the theme colours. Bars can be side by side or stacked (`stacked`, negatives downwards); a series can sit on a second axis on the right (`axis: "right"`, format `rightFormat`) and have its own type (`kind`), for combined charts such as bars plus a line. A pie is a ring with the total of its series in the middle and, with `centerLabel`, a text under it («42 / Work items», as a status overview). Every chart has a legend, values on hover and, for accessibility, an equivalent table readable by screen readers.
 
 Many categories (thirty days, a sprint at half width) do not crowd the axis: the labels that do not fit are left out, keeping the first, the last and others at an even step between, and dates that do not fit in full pass to day and short month («7 Oct»). The full label stays in the tooltip and in the table. The showcase dashboard has an example with thirty days.
 

@@ -164,7 +164,7 @@
 
 | Property | Type | Description |
 | --- | --- | --- |
-| `kind` * | `bar`, `line`, `pie` | Bars, lines or pie (the pie uses the first series). |
+| `kind` * | `bar`, `line`, `pie` | Bars, lines or pie (the pie uses the first series and is a ring with the total in the middle). |
 | `source` * | text | Data source with the rows (one per category). |
 | `categoryField` * | text | Field with the category (horizontal axis or slice). |
 | `categoryFormat` | `text`, `date`, `month` | How to show the category: text, date (YYYY-MM-DD) or month (YYYY-MM). |
@@ -175,6 +175,7 @@
 | `decimals` | integer 0–6 | Decimals shown with format number (up to 2 if absent). |
 | `height` | integer 160–600 | Height in pixels (280 if absent). |
 | `caption` | text | Caption of the equivalent table read by screen readers. |
+| `centerLabel` | text | For kind pie: text under the total in the middle of the ring, for example {{ t('reports.work_items', 'Work items') }}; it can contain {{ }}. Screen readers find it with the total in the equivalent table. (only the total if absent) |
 | `stacked` | yes/no | Stacked bars instead of side by side (negative values stack downwards). |
 | `rightFormat` | `number`, `currency`, `percent` | Format of the values of the right axis (as format if absent). |
 

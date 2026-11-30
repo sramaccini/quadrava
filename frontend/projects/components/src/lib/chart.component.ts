@@ -44,7 +44,7 @@ interface Line {
 }
 
 /**
- * Bar, line or pie (doughnut) chart drawn in SVG by the platform, with the theme colours. Bars side by side
+ * Bar, line or pie (doughnut, with the total and an optional `centerLabel` in the middle) chart drawn in SVG by the platform, with the theme colours. Bars side by side
  * or stacked, series on a second axis on the right, combined charts (bars and lines together).
  * Every element shows its value on mouse hover; the legend is text; for screen readers the drawing is
  * hidden and the data is in an equivalent table. Category labels that do not fit are left out of the axis
@@ -65,6 +65,7 @@ interface Line {
     .line { fill: none; stroke-width: 2.5; }
     .dot { stroke: var(--lc-color-surface, #fff); stroke-width: 2; }
     .total { fill: var(--lc-color-on-surface, #1b2430); font-size: 18px; font-weight: 600; }
+    .center-label { fill: var(--lc-color-muted, #5d6b7a); font-size: 12px; }
     .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 8px 0 0; padding: 0; font-size: 0.9em; color: var(--lc-color-on-surface, #1b2430); }
     .legend li { display: inline-flex; align-items: center; gap: 6px; }
     .swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
@@ -89,7 +90,10 @@ interface Line {
               <path class="mark" [attr.d]="slice.path" [attr.fill]="slice.color" fill-rule="evenodd"><title>{{ slice.tip }}</title></path>
             }
           }
-          <text class="total" [attr.x]="width() / 2" [attr.y]="height() / 2 + 6" text-anchor="middle">{{ pieTotal() }}</text>
+          <text class="total" [attr.x]="width() / 2" [attr.y]="height() / 2 + (centerLabel() ? -2 : 6)" text-anchor="middle">{{ pieTotal() }}</text>
+          @if (centerLabel()) {
+            <text class="center-label" [attr.x]="width() / 2" [attr.y]="height() / 2 + 16" text-anchor="middle">{{ centerLabel() }}</text>
+          }
         } @else {
           @for (tick of axes().left.ticks; track $index) {
             <line class="grid" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="y(tick)" [attr.y2]="y(tick)" />
@@ -141,6 +145,14 @@ interface Line {
             </tr>
           }
         </tbody>
+        @if (centerLabel()) {
+          <tfoot>
+            <tr>
+              <th scope="row">{{ centerLabel() }}</th>
+              <td>{{ pieTotal() }}</td>
+            </tr>
+          </tfoot>
+        }
       </table>
       </lc-busy>
     }
@@ -222,6 +234,8 @@ export class ChartComponent {
   protected readonly values = computed(() => this.node().series.map((s) => this.rows().map((row) => numeric(row[s.field]))));
   protected readonly seriesLabels = computed(() => this.node().series.map((s) => (s.label ? this.runtime().text(s.label, this.scope()) : s.field)));
   protected readonly caption = computed(() => (this.node().caption ? this.runtime().text(this.node().caption, this.scope()) : ''));
+  /** The text under the total of a pie, resolved; empty for other kinds. */
+  protected readonly centerLabel = computed(() => (this.node().kind === 'pie' && this.node().centerLabel ? this.runtime().text(this.node().centerLabel, this.scope()) : ''));
 
   private seriesColor(index: number): string {
     const tone = this.node().series[index].tone;
