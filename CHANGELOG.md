@@ -12,6 +12,8 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-11-30
+
 ### Added
 
 - `maxHeight` on `comments`: past that height (in pixels) the rows scroll inside the feed, in a region the keyboard
@@ -966,7 +968,8 @@ The first versioned release.
 - **Demo back end of the stack**: the event stream `/api/streams/tasks`, so that behind the BFF the live boards of the
   showcase follow the changes of other users.
 
-[Unreleased]: https://github.com/sramaccini/quadrava/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/sramaccini/quadrava/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/sramaccini/quadrava/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/sramaccini/quadrava/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/sramaccini/quadrava/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/sramaccini/quadrava/compare/v0.37.0...v0.37.1
