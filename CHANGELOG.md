@@ -22,7 +22,8 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
   the item a row belongs to (a link to its screen with `navigate`) and its status as a badge; the rows under a
   heading for each day (Today, Yesterday, the date).
 - Bars of links between screens that belong together: `tabBars` in the navigation, defined once by name, and
-  `tabBar` on each screen that shows one under its title, with the current page highlighted (`lc-tab-bar` in
+  `tabBar` on each screen that shows one under its title, with the current page highlighted (by screen and parameters,
+  or by screen alone with `currentBy: "screen"`; `lc-tab-bar` in
   `components`, a place for it in the header of `lc-screen`). `quadrava validate` reports a bar that does not exist
   and the unknown screens of a bar.
 

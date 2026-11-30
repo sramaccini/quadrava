@@ -16,8 +16,8 @@ export interface DrawnTab {
 
 /**
  * The items of a bar of links that the screen shows (`tabBar`), resolved on that screen: those the user may not see
- * (`requires`, `visibleIf`, an empty label) are left out; the item of the screen shown, with its parameters, is the
- * current one.
+ * (`requires`, `visibleIf`, an empty label) are left out; the item of the screen shown, with its parameters (or
+ * whatever they are, with `currentBy: "screen"`), is the current one.
  */
 export function drawTabs(tabs: readonly NavigationTab[], runtime: ScreenRuntime, can: (permission: string) => boolean): DrawnTab[] {
   return tabs.flatMap((tab): DrawnTab[] => {
@@ -26,7 +26,8 @@ export function drawTabs(tabs: readonly NavigationTab[], runtime: ScreenRuntime,
     if (!label.trim()) return [];
     const resolved = runtime.resolveValue(tab.params ?? {});
     const params = resolved && typeof resolved === 'object' ? (resolved as Record<string, unknown>) : {};
-    const current = tab.screen === runtime.definition.screen && Object.entries(params).every(([key, value]) => String(runtime.params[key] ?? '') === String(value ?? ''));
+    const current =
+      tab.screen === runtime.definition.screen && (tab.currentBy === 'screen' || Object.entries(params).every(([key, value]) => String(runtime.params[key] ?? '') === String(value ?? '')));
     return [{ id: tab.id, label, icon: tab.icon, screen: tab.screen, params, href: runtime.screenLink(tab.screen, params), current }];
   });
 }

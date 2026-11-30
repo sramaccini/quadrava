@@ -1074,6 +1074,8 @@ export interface NavigationLeaf extends NavigationBase {
 export interface NavigationTab extends NavigationBase {
   screen: string;
   params?: Record<string, unknown>;
+  /** When the item is the current page: its screen with the same parameters (`params`, default) or its screen alone. */
+  currentBy?: 'params' | 'screen';
 }
 
 export interface NavigationGroup2 extends NavigationBase {

@@ -237,11 +237,18 @@ export const NAVIGATION_SCHEMA: Record<string, unknown> = {
         },
         "screen": {
           "$ref": "#/$defs/id",
-          "description": "Screen opened by the item. The item is highlighted on that screen, when its parameters are those of the screen shown."
+          "description": "Screen opened by the item. The item is highlighted on that screen, as currentBy says."
         },
         "params": {
           "type": "object",
           "description": "Parameters of the screen opened, resolved on the screen shown, for example { \"project\": \"{{ params.project }}\" } to keep the project of the page in every item."
+        },
+        "currentBy": {
+          "enum": [
+            "params",
+            "screen"
+          ],
+          "description": "When the item is the current page: params, when its screen is shown with the same parameters; screen, whenever its screen is shown, whatever its parameters (a Board item that links to the first board of a project and stays current on every board). (params if absent)"
         },
         "requires": {
           "$ref": "#/$defs/permission",

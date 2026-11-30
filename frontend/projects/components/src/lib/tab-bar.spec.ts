@@ -10,6 +10,7 @@ describe('bar of links of a screen (tabBar)', () => {
     { id: 'reports', label: 'Reports', screen: 'reports', requires: 'projects.reports.read' },
     { id: 'archive', label: 'Archive', screen: 'archive', visibleIf: '{{ false }}' },
     { id: 'other', label: 'Same screen, other project', screen: 'test', params: { project: 'QD' } },
+    { id: 'any', label: 'Same screen, any project', screen: 'test', params: { project: 'QD' }, currentBy: 'screen' },
     { id: 'empty', label: '{{ "" }}', screen: 'empty' },
   ];
 
@@ -32,6 +33,8 @@ describe('bar of links of a screen (tabBar)', () => {
       ['Board', null],
       // The same screen with other parameters is not the current one.
       ['Same screen, other project', null],
+      // With currentBy screen the parameters do not matter.
+      ['Same screen, any project', 'page'],
     ]);
     expect(links()[0].querySelector('lc-icon')).toBeTruthy();
     expect(h.reports).toEqual([]);

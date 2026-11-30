@@ -93,7 +93,8 @@ each screen copies the same list many times. The navigation document gains a thi
   screen shows one under its title by naming it with `tabBar`;
 - unlike the items of the menus, labels, `params` and `visibleIf` are resolved on the screen shown, so
   `{{ params.project }}` carries the project of the page; the item of the screen shown, with the same parameters, is
-  the current page (`aria-current="page"`);
+  the current page (`aria-current="page"`), or with `currentBy: "screen"` the item of the screen shown whatever its
+  parameters;
 - the bar is the shell's, not a component of the screen: the core shell leaves a place for it in the header (content
   marked `lcScreenTabs`) and the runtime fills it with `lc-tab-bar`, so `core` does not need the navigation or icons;
 - `checkNavigation` checks the screens and identifiers of the bars; `quadrava validate` also reports a `tabBar` that is

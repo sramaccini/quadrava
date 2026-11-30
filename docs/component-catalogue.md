@@ -1557,7 +1557,9 @@ between as tabs. The bar is defined once in the navigation, by name, and each sc
   and `visibleIf` are resolved on the screen shown, so `{{ params.project }}` keeps the project of the page in every
   link; items the user may not see (`requires`, `visibleIf`, an empty label) are left out.
 - **The current item** is the one whose screen is shown with the same parameters: it is underlined and marked with
-  `aria-current="page"`. A link opens its screen in the application; with Ctrl, Shift or the middle button the
+  `aria-current="page"`. With `"currentBy": "screen"` an item is current whenever its screen is shown, whatever
+  its parameters: a Board item that links to the first board of the project stays current on every board. A link
+  opens its screen in the application; with Ctrl, Shift or the middle button the
   browser opens its address in a new tab.
 - **Checks.** The navigation check reports an item whose screen does not exist and identifiers repeated in a bar;
   `quadrava validate` also reports a screen whose `tabBar` is not in the navigation. At run time such a screen shows
