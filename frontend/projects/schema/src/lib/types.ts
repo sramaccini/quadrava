@@ -885,6 +885,8 @@ export interface CommentsNode extends NodeBase {
   item?: { label: string; navigate?: string; params?: Record<string, unknown>; statusField?: string; badges?: Record<string, Tone>; valueKey?: string };
   /** Rows under a heading for each day. */
   groupBy?: 'day';
+  /** Maximum height of the rows in pixels; past it they scroll inside the feed. */
+  maxHeight?: number;
   /** Suggested starts of a comment under the empty writing box: a click puts `text` in the box. */
   starters?: { label: string; text: string }[];
   /** Steps that publish a comment; they see `text` and `mentions`. */

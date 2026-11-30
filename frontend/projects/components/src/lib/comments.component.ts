@@ -40,7 +40,8 @@ interface ItemLine {
  * `workLog` lines «logged 2 hr» with their text; `filters` adds the chips All, Comments, History, Work log and
  * `orderToggle` a button that turns the order (kept in `orderBind` when given). For a feed of many items, `item` adds
  * under the author the label of the item a row belongs to (a link with `navigate`) and its status, and `groupBy: "day"`
- * puts the rows under a heading for each day.
+ * puts the rows under a heading for each day. With `maxHeight` the rows scroll inside the feed, in a region the keyboard
+ * can reach; the chips, the order button and the box for writing stay outside it.
  */
 @Component({
   selector: 'lc-comments',
@@ -71,6 +72,8 @@ interface ItemLine {
     .item nz-tag { margin: 0; }
     .days { display: flex; flex-direction: column; gap: 16px; }
     .day { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--lc-color-muted, #5d6b7a); }
+    .scroll { overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 4px; }
+    .scroll:focus-visible { outline: 2px solid var(--lc-color-primary, #1f5fbf); outline-offset: 2px; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   `,
   template: `
@@ -96,6 +99,14 @@ interface ItemLine {
           }
         </div>
       }
+      <!-- With maxHeight the rows scroll here, in a region the keyboard can reach; chips and the writing box stay outside. -->
+      <div
+        [class.scroll]="!!node().maxHeight"
+        [style.max-height.px]="node().maxHeight ?? null"
+        [attr.tabindex]="node().maxHeight ? 0 : null"
+        [attr.role]="node().maxHeight ? 'region' : null"
+        [attr.aria-label]="node().maxHeight ? i18n.t(node().kindField ? 'lc.activity' : 'lc.comments') : null"
+      >
       <lc-busy [busy]="source().status === 'loading'" [empty]="!all().length">
         @if (comments().length) {
           <div [class.days]="!!node().groupBy">
@@ -183,6 +194,7 @@ interface ItemLine {
           <p class="empty">{{ i18n.t('lc.noComments') }}</p>
         }
       </lc-busy>
+      </div>
     }
     @if (canPost()) {
       <div class="compose">

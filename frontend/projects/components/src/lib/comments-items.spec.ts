@@ -89,4 +89,24 @@ describe('a feed of the activity of many items', () => {
     // No translation in the test catalogue: the status as it came.
     expect(plain(item.querySelector('nz-tag')?.textContent)).toBe('doing');
   });
+
+  it('maxHeight: the rows scroll in a region the keyboard reaches; chips, order button and writing box stay outside', async () => {
+    const h = await renderScreen({ components: [feed({ maxHeight: 300, filters: true, orderToggle: true, onPost: [{ toast: 'x' }] })], dataSources, respond: () => rows });
+    await h.until(() => h.el.querySelectorAll('lc-comments li').length === 5, 'rows');
+    const region = h.el.querySelector<HTMLElement>('lc-comments [role="region"]')!;
+    expect(region.getAttribute('aria-label')).toBe('Activity');
+    expect(region.getAttribute('tabindex')).toBe('0');
+    expect(region.style.maxHeight).toBe('300px');
+    expect(region.querySelectorAll('li').length).toBe(5);
+    expect(region.querySelector('.chips, textarea')).toBeNull();
+    expect(h.el.querySelector('lc-comments .chips')).toBeTruthy();
+    expect(h.el.querySelector('lc-comments .compose')).toBeTruthy();
+    expect(h.reports).toEqual([]);
+  });
+
+  it('without maxHeight there is no scrolling region', async () => {
+    const h = await renderScreen({ components: [feed()], dataSources, respond: () => rows });
+    await h.until(() => h.el.querySelectorAll('lc-comments li').length === 5, 'rows');
+    expect(h.el.querySelector('lc-comments [role="region"], lc-comments [tabindex="0"]')).toBeNull();
+  });
 });

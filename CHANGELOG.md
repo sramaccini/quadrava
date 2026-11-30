@@ -12,6 +12,11 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- `maxHeight` on `comments`: past that height (in pixels) the rows scroll inside the feed, in a region the keyboard
+  can reach; the filter chips, the order button and the box for writing stay outside it.
+
 ## [0.39.0] - 2026-11-30
 
 ### Added

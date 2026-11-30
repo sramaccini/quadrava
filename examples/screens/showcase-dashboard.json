@@ -228,6 +228,7 @@
             "valueKey": "values"
           },
           "groupBy": "day",
+          "maxHeight": 360,
           "item": {
             "label": "{{ row.number }}",
             "navigate": "order-detail",

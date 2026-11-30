@@ -1037,9 +1037,14 @@ shows only its time. Days follow the time zone of the browser.
 The feed needs only one data source with the rows of every item; the link of an item opens its screen in the
 application, or a new tab with Ctrl or the middle button.
 
+A long feed can keep to the height of the other parts of the page: with `"maxHeight": 360` (pixels, 100 to 4000) the
+rows scroll inside the feed, with their own scrollbar. The scrolling area is a region named like the list («Activity»
+or «Comments») that the keyboard reaches with Tab and scrolls with the arrows; the filter chips, the order button and
+the box for writing stay outside it, always in view. No limit if absent.
+
 In the showcase: «Vetrina: attività e avanzamento» (Showcase: tasks and progress), «Attività» (Activity) section: the
 comments of the team with two changes and an hour and a half of work. «Vetrina: dashboard» (Showcase: dashboard),
-«Recent activity» section: the changes of status of the orders updated last, by day, each with a link to its order.
+«Recent activity» section: the changes of status of the orders updated last, by day, each with a link to its order, scrolling inside the feed past 360 pixels (`maxHeight`).
 
 ### 2.31 Form fields from a data source
 
