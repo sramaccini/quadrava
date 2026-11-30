@@ -8,6 +8,9 @@
     "summary": {
       "ref": "showcase-dashboard/summary"
     },
+    "activity": {
+      "ref": "showcase-dashboard/activity"
+    },
     "sales": {
       "ref": "showcase-dashboard/sales"
     },
@@ -205,6 +208,39 @@
           "height": 240,
           "centerLabel": "{{ t('showcase_dashboard.invoices', 'Invoices') }}",
           "caption": "{{ t('showcase_dashboard.invoices_by_status', 'Invoices by status') }}"
+        }
+      ]
+    },
+    {
+      "id": "section-activity",
+      "type": "section",
+      "title": "{{ t('showcase_dashboard.recent_activity', 'Recent activity') }}",
+      "components": [
+        {
+          "id": "recent-activity",
+          "type": "comments",
+          "source": "activity",
+          "order": "desc",
+          "kindField": "kind",
+          "changes": {
+            "fieldKey": "common",
+            "valueKey": "values"
+          },
+          "groupBy": "day",
+          "item": {
+            "label": "{{ row.number }}",
+            "navigate": "order-detail",
+            "params": {
+              "id": "{{ row.id }}"
+            },
+            "statusField": "status",
+            "badges": {
+              "draft": "neutral",
+              "submitted": "primary",
+              "approved": "success"
+            },
+            "valueKey": "values.status"
+          }
         }
       ]
     }

@@ -207,6 +207,18 @@ export class DemoBackend {
         .slice(0, 8)
         .map((o) => ({ id: o.id, label: o.number, secondary: `${o.customer} · ${o.status}`, icon: 'receipt' }));
     }
+    // The recent activity of the orders, newest first: the change of status of each order updated last, and a comment.
+    if (req.method === 'GET' && path === '/api/orders/activity') {
+      const recent = [...this.orders].sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 8);
+      const before = { draft: null, submitted: 'draft', approved: 'submitted' } as const;
+      return recent.flatMap((o, i) => {
+        const item = { id: o.id, number: o.number, customer: o.customer, status: o.status };
+        const change = { ...item, kind: 'change', author: this.people[i % this.people.length].name, field: 'status', from: before[o.status], to: o.status, date: o.updated };
+        if (i % 3) return [change];
+        const comment = { ...item, kind: 'comment', author: this.people[(i + 1) % this.people.length].name, text: `Checked the order of ${o.customer}.`, date: new Date(Date.parse(o.updated) - 3_600_000).toISOString() };
+        return [change, comment];
+      });
+    }
     if (req.method === 'GET' && path === '/api/orders') {
       const status = req.query?.['status'];
       const page = Number(req.query?.['page'] ?? 0);

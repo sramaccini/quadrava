@@ -728,5 +728,6 @@
   "showcase_tasks.assignee": "Assignee",
   "showcase_tasks.open_tasks": "Open tasks",
   "showcase_tasks.workload": "Workload",
-  "showcase_dashboard.invoices": "Invoices"
+  "showcase_dashboard.invoices": "Invoices",
+  "showcase_dashboard.recent_activity": "Recent activity"
 }

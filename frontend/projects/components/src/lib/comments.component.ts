@@ -2,9 +2,11 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, 
 import { I18n, rowsOf, runSteps, type ScreenRuntime, type Scope } from 'core';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import type { CommentsNode, Expression } from 'schema';
+import { NzTagModule } from 'ng-zorro-antd/tag';
+import type { CommentsNode, Expression, Tone } from 'schema';
 import { BusyComponent } from './busy.component';
-import { durationText, filterThread, mentionsIn, threadOf, type ThreadComment, type ThreadFilter } from './comments-thread';
+import { durationText, filterThread, groupByDay, localDay, mentionsIn, threadOf, type ThreadComment, type ThreadFilter } from './comments-thread';
+import { TONE_COLORS, TONE_TEXT } from './display.component';
 import { IconComponent } from './icon.component';
 import { MarkdownComponent } from './markdown.component';
 import { nextId } from './shared';
@@ -18,6 +20,16 @@ interface Chip {
   filter: ThreadFilter;
 }
 
+/** The line of the item of a row: its label, a link when it opens a screen, and its status. */
+interface ItemLine {
+  label: string;
+  status: string;
+  tone: Tone;
+  screen?: string;
+  params?: Record<string, unknown>;
+  href?: string | null;
+}
+
 /**
  * Thread of comments of a data source: author with initials, date and text in restricted Markdown (`lc-markdown`, never
  * HTML), in date order. With `onPost` (and `postIf`, fail-closed) a box for writing below: Markdown, `@` to mention the
@@ -26,11 +38,13 @@ interface Chip {
  * `editIf`, `deleteIf` with the comment in `row`) each comment has its buttons: Edit turns it into the same box.
  * With `kindField` it is a feed of activity: the rows of `changes` are lines «changed Status from To do to Done», those of
  * `workLog` lines «logged 2 hr» with their text; `filters` adds the chips All, Comments, History, Work log and
- * `orderToggle` a button that turns the order (kept in `orderBind` when given).
+ * `orderToggle` a button that turns the order (kept in `orderBind` when given). For a feed of many items, `item` adds
+ * under the author the label of the item a row belongs to (a link with `navigate`) and its status, and `groupBy: "day"`
+ * puts the rows under a heading for each day.
  */
 @Component({
   selector: 'lc-comments',
-  imports: [BusyComponent, IconComponent, MarkdownComponent, NzAlertModule, NzButtonModule, SuggestInputComponent],
+  imports: [BusyComponent, IconComponent, MarkdownComponent, NzAlertModule, NzButtonModule, NzTagModule, SuggestInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
@@ -53,6 +67,10 @@ interface Chip {
     .feed-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
     .chips, .starters { display: flex; flex-wrap: wrap; gap: 6px; }
     .line { color: var(--lc-color-muted, #5d6b7a); }
+    .item { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+    .item nz-tag { margin: 0; }
+    .days { display: flex; flex-direction: column; gap: 16px; }
+    .day { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--lc-color-muted, #5d6b7a); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   `,
   template: `
@@ -80,8 +98,13 @@ interface Chip {
       }
       <lc-busy [busy]="source().status === 'loading'" [empty]="!all().length">
         @if (comments().length) {
-          <ol class="thread" [attr.aria-label]="i18n.t(node().kindField ? 'lc.activity' : 'lc.comments')">
-            @for (c of comments(); track $index) {
+          <div [class.days]="!!node().groupBy">
+          @for (group of groups(); track $index) {
+          @if (group.heading) {
+            <h3 class="day" [id]="boxId + '-day-' + $index">{{ group.heading }}</h3>
+          }
+          <ol class="thread" [attr.aria-label]="group.heading ? null : i18n.t(node().kindField ? 'lc.activity' : 'lc.comments')" [attr.aria-labelledby]="group.heading ? boxId + '-day-' + $index : null">
+            @for (c of group.items; track $index) {
               <li>
                 <article [attr.aria-label]="c.author">
                   <span class="avatar" aria-hidden="true">{{ c.initials }}</span>
@@ -91,12 +114,24 @@ interface Chip {
                       &ngsp;<span class="line">{{ line(c) }}</span>
                     }
                     @if (c.iso) {
-                      <time [attr.datetime]="c.iso">{{ format().format(c.time!) }}</time>
+                      <time [attr.datetime]="c.iso">{{ (node().groupBy ? timeFormat() : format()).format(c.time!) }}</time>
                     }
                     @if (c.edited) {
                       <span class="edited">{{ i18n.t('lc.commentEdited') }}</span>
                     }
                   </header>
+                  @if (itemOf(c); as item) {
+                    <div class="item">
+                      @if (item.screen) {
+                        <a [attr.href]="item.href ?? '#'" (click)="follow($event, item)">{{ item.label }}</a>
+                      } @else {
+                        <span>{{ item.label }}</span>
+                      }
+                      @if (item.status) {
+                        <nz-tag [nzColor]="tagColor(item.tone)" [style.color]="tagText(item.tone)">{{ item.status }}</nz-tag>
+                      }
+                    </div>
+                  }
                   @if (editing() === c.row) {
                     <div class="editing">
                       <lc-suggest-input
@@ -140,6 +175,8 @@ interface Chip {
               </li>
             }
           </ol>
+          }
+          </div>
         } @else if (all().length) {
           <p class="empty">{{ i18n.t('lc.activity.nothing') }}</p>
         } @else if (source().status !== 'loading') {
@@ -234,6 +271,27 @@ export class CommentsComponent {
     return chosen ? filterThread(this.all(), chosen.filter) : this.all();
   });
   protected readonly format = computed(() => new Intl.DateTimeFormat(this.i18n.intlLocale(), { dateStyle: 'medium', timeStyle: 'short' }));
+  /** Under the heading of a day a row shows only its time. */
+  protected readonly timeFormat = computed(() => new Intl.DateTimeFormat(this.i18n.intlLocale(), { timeStyle: 'short' }));
+  /** The rows to draw: under a heading for each day with `groupBy`, otherwise all in one list without a heading. */
+  protected readonly groups = computed<{ heading: string; items: ThreadComment[] }[]>(() => {
+    if (this.node().groupBy !== 'day') return [{ heading: '', items: this.comments() }];
+    const now = new Date();
+    const today = localDay(now);
+    const yesterday = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    const long = new Intl.DateTimeFormat(this.i18n.intlLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return groupByDay(this.comments()).map(({ day, items }) => ({
+      heading:
+        day === null
+          ? this.i18n.t('lc.activity.noDate')
+          : day === today
+            ? this.i18n.t('lc.activity.today')
+            : day === yesterday
+              ? this.i18n.t('lc.activity.yesterday')
+              : long.format(items[0].time!),
+      items,
+    }));
+  });
   protected readonly hint = computed(() => this.i18n.t(this.node().mentions ? 'lc.commentHintMentions' : 'lc.commentHint'));
 
   /** The box is there with steps to publish and if `postIf` (when present) says yes; an error counts as no. */
@@ -301,6 +359,41 @@ export class CommentsComponent {
     const raw = String(value);
     const prefix = this.node().changes?.valueKey;
     return prefix && raw ? this.i18n.t(`${prefix}.${field}.${raw}`, {}, raw) : raw;
+  }
+
+  /**
+   * The item a row belongs to (`item`): its label, the screen it opens with its parameters and address, and its status
+   * translated with its tone. Null without `item` or when the label is empty.
+   */
+  protected itemOf(entry: ThreadComment): ItemLine | null {
+    const spec = this.node().item;
+    if (!spec) return null;
+    const scope = { ...this.scope(), row: entry.row };
+    const label = this.runtime().text(spec.label, scope);
+    if (!label.trim()) return null;
+    const raw = spec.statusField ? entry.row[spec.statusField] : undefined;
+    const value = raw === null || raw === undefined || typeof raw === 'object' ? '' : String(raw);
+    const status = value && spec.valueKey ? this.i18n.t(`${spec.valueKey}.${value}`, {}, value) : value;
+    const tone = spec.badges && Object.hasOwn(spec.badges, value) ? spec.badges[value] : 'neutral';
+    if (!spec.navigate) return { label, status, tone };
+    const resolved = this.runtime().resolveValue(spec.params ?? {}, scope);
+    const params = resolved && typeof resolved === 'object' ? (resolved as Record<string, unknown>) : {};
+    return { label, status, tone, screen: spec.navigate, params, href: this.runtime().screenLink(spec.navigate, params) };
+  }
+
+  /** A click on the item opens its screen in the application; with a modifier the browser opens the address. */
+  protected follow(event: MouseEvent, item: ItemLine): void {
+    if (item.href && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0)) return;
+    event.preventDefault();
+    if (item.screen) this.runtime().navigate(item.screen, item.params ?? {});
+  }
+
+  protected tagColor(tone: Tone): string {
+    return TONE_COLORS[tone];
+  }
+
+  protected tagText(tone: Tone): string {
+    return TONE_TEXT[tone];
   }
 
   protected canEdit(item: ThreadComment): boolean {

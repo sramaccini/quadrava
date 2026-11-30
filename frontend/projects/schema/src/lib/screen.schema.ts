@@ -3635,6 +3635,52 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
                 "$ref": "#/$defs/statePath",
                 "description": "State where the order chosen with orderToggle is kept (asc or desc), so that the screen can read it or keep it while it is open."
               },
+              "item": {
+                "type": "object",
+                "required": [
+                  "label"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Text of the item, with the row in row, for example {{ row.issueKey }} {{ row.issueTitle }}. A row whose label is empty has no line of its item."
+                  },
+                  "navigate": {
+                    "type": "string",
+                    "description": "Screen the item opens, as in the navigate step: the label becomes a link. (plain text if absent)"
+                  },
+                  "params": {
+                    "type": "object",
+                    "description": "Parameters of the screen opened, with the row in row, for example { \"key\": \"{{ row.issueKey }}\" }."
+                  },
+                  "statusField": {
+                    "type": "string",
+                    "description": "Field of the row with the status of the item, drawn as a badge after the label. (no badge if absent)"
+                  },
+                  "badges": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "$ref": "#/$defs/tone"
+                    },
+                    "description": "Colour of the badge for every status; statuses not listed are neutral."
+                  },
+                  "valueKey": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]+$",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Prefix of the translation keys of the statuses: the text is t('<prefix>.<status>'), with the status as a fallback. Badge colours stay tied to the original value."
+                  }
+                },
+                "description": "The item each row belongs to, for a feed of the activity of many items (the recent activity of a project): a line under the author with the label of the item, a link with navigate, and its status. (no line if absent)"
+              },
+              "groupBy": {
+                "enum": [
+                  "day"
+                ],
+                "description": "Rows under a heading for each day, in the order of the feed: Today, Yesterday, then the date; each row then shows only its time. Rows without a date come last, under No date. Days follow the time zone of the browser. (no groups if absent)"
+              },
               "starters": {
                 "type": "array",
                 "minItems": 1,

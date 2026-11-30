@@ -8,6 +8,11 @@
       "method": "GET",
       "url": "/api/summary"
     },
+    "activity": {
+      "type": "rest",
+      "method": "GET",
+      "url": "/api/orders/activity"
+    },
     "sales": {
       "type": "rest",
       "method": "GET",

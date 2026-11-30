@@ -881,6 +881,10 @@ export interface CommentsNode extends NodeBase {
   orderToggle?: boolean;
   /** State where the order chosen with `orderToggle` is kept. */
   orderBind?: StatePath;
+  /** The item each row belongs to, for a feed of many items: its label (a link with `navigate`) and its status. */
+  item?: { label: string; navigate?: string; params?: Record<string, unknown>; statusField?: string; badges?: Record<string, Tone>; valueKey?: string };
+  /** Rows under a heading for each day. */
+  groupBy?: 'day';
   /** Suggested starts of a comment under the empty writing box: a click puts `text` in the box. */
   starters?: { label: string; text: string }[];
   /** Steps that publish a comment; they see `text` and `mentions`. */

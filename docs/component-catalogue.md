@@ -1007,8 +1007,38 @@ service returns one list with comments, changes of fields and time logged, and `
   `orderBind` the choice is also written to the state (`asc` or `desc`), so the screen can read it or keep it while it
   is open; it is not remembered across sessions.
 
+**A feed of many items** (the recent activity of a project): the rows come from several items, so each says which one
+it belongs to. `item` adds a line under the author with the label of the item (a link to its screen with
+`navigate` and `params`, both with the row in `row`) and its status as a badge (`statusField`, `badges`,
+`valueKey`); a row whose label is empty has no line. `groupBy: "day"` puts the rows under a heading for each day,
+in the order of the feed (Today, Yesterday, then the date; the rows without a date last, under «No date»), and each row
+shows only its time. Days follow the time zone of the browser.
+
+```json
+{ "type": "comments", "source": "activity", "order": "desc", "kindField": "kind", "changes": {},
+  "groupBy": "day",
+  "item": { "label": "{{ row.issueKey + ' ' + row.issueTitle }}", "navigate": "issue",
+            "params": { "key": "{{ row.issueKey }}" },
+            "statusField": "status", "badges": { "done": "success" }, "valueKey": "values.status" } }
+```
+
+```text
+ Today
+ (AR) Anna Rossi changed Status from To do to In progress   10:54
+      QD-7 Login fails  [In progress]
+ (LB) Luca Bianchi  09:12
+      QD-3 Export to CSV  [Done]
+      Looks good.
+ Yesterday
+ …
+```
+
+The feed needs only one data source with the rows of every item; the link of an item opens its screen in the
+application, or a new tab with Ctrl or the middle button.
+
 In the showcase: «Vetrina: attività e avanzamento» (Showcase: tasks and progress), «Attività» (Activity) section: the
-comments of the team with two changes and an hour and a half of work.
+comments of the team with two changes and an hour and a half of work. «Vetrina: dashboard» (Showcase: dashboard),
+«Recent activity» section: the changes of status of the orders updated last, by day, each with a link to its order.
 
 ### 2.31 Form fields from a data source
 

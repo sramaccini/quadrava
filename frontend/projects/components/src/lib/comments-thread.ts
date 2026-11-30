@@ -77,6 +77,37 @@ export function filterThread(items: readonly ThreadComment[], filter: ThreadFilt
   return items.filter((item) => (!filter.kinds || filter.kinds.includes(item.kind)) && (!filter.values || filter.values.includes(item.rawKind)));
 }
 
+/** The rows of one day of the feed: `day` is its date (YYYY-MM-DD, local time), null for the rows without a date. */
+export interface ThreadDay {
+  day: string | null;
+  items: ThreadComment[];
+}
+
+/**
+ * The items under their day, in the order they come (the order of the feed), in the time zone of the browser; those
+ * without a date in a last group of their own.
+ */
+export function groupByDay(items: readonly ThreadComment[]): ThreadDay[] {
+  const days: ThreadDay[] = [];
+  const undated: ThreadComment[] = [];
+  for (const item of items) {
+    if (item.time === null) {
+      undated.push(item);
+      continue;
+    }
+    const day = localDay(new Date(item.time));
+    const last = days[days.length - 1];
+    if (last?.day === day) last.items.push(item);
+    else days.push({ day, items: [item] });
+  }
+  return undated.length ? [...days, { day: null, items: undated }] : days;
+}
+
+/** A moment as its date in the time zone of the browser, YYYY-MM-DD. */
+export function localDay(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 /** Minutes as hours and minutes in the language of the user: «2 hr 30 min», «45 min», «3 hr». */
 export function durationText(minutes: number, locale: string): string {
   const total = Math.max(0, Math.round(minutes));
