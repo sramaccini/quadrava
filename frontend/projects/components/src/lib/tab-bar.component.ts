@@ -61,7 +61,9 @@ export function drawTabs(tabs: readonly NavigationTab[], runtime: ScreenRuntime,
       border-bottom: 2px solid transparent; cursor: pointer; font: inherit; }
     .more:hover, .more.current { color: var(--lc-color-primary, #1677ff); }
     .more.current { border-bottom-color: var(--lc-color-primary, #1677ff); }
-    .menu a { display: flex; align-items: center; gap: 8px; }
+    /* The link covers the whole row: the padding of the item moves onto it, so a click anywhere in the row opens it. */
+    .menu li.ant-dropdown-menu-item { padding: 0; }
+    .menu a { display: flex; align-items: center; gap: 8px; padding: 5px 12px; }
     .menu a[aria-current='page'] { font-weight: 600; }
   `,
   template: `

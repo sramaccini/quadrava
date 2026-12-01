@@ -22,6 +22,11 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
   `content.paddingTop` (between the header and the content), `section.padding` and `section.titleHeight`, and `gap`
   (between components and panels, independent of `density`). The defaults keep the earlier measures.
 
+### Fixed
+
+- The items of the «…» menu of a bar of links open wherever their row is clicked: a click on the edge of a row closed
+  the menu and opened nothing.
+
 ## [0.40.0] - 2026-11-30
 
 ### Added
