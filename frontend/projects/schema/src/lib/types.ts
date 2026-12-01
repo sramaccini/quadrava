@@ -1014,8 +1014,11 @@ export interface ThemeLayout {
     collapsedWidth?: number;
   };
   header?: { background?: string; text?: string; border?: string; height?: number };
-  pageHeader?: { background?: string; text?: string; mutedText?: string; border?: string };
-  content?: { padding?: number };
+  pageHeader?: { background?: string; text?: string; mutedText?: string; border?: string; paddingTop?: number; paddingBottom?: number; breadcrumbGap?: number };
+  content?: { padding?: number; paddingTop?: number };
+  section?: { padding?: number; titleHeight?: number };
+  /** Space between components, panels and inside sections (12, or 6 with density compact, if absent). */
+  gap?: number;
 }
 
 export interface ThemeTokens {

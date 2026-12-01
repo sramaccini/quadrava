@@ -32,6 +32,12 @@ export interface SectionContext {
     /* Next to others in a box or in a grid, the card stretches to the height of the row. */
     :host { display: block; height: 100%; }
     nz-card { height: 100%; }
+    /* Spacing from the theme (layout.section), in place of the fixed measures of the card. */
+    nz-card ::ng-deep > .ant-card-head { min-height: var(--lc-section-title-height, 56px); padding-inline: var(--lc-section-padding, 24px); }
+    /* The title and the tools set the height of the row with their space above and below: 16px at the default 56. */
+    nz-card ::ng-deep > .ant-card-head .ant-card-head-title,
+    nz-card ::ng-deep > .ant-card-head .ant-card-extra { padding-block: calc((var(--lc-section-title-height, 56px) - 24px) / 2); }
+    nz-card ::ng-deep > .ant-card-body { padding: var(--lc-section-padding, 24px); }
     .body { display: flex; flex-direction: column; gap: var(--lc-gap, 12px); }
     /* Side by side: from 200 to 360px each, wrapping when space runs out, aligned at the bottom. */
     .body.row { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }

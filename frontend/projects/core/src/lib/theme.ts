@@ -49,6 +49,9 @@ export function themeToCssVars(theme: ThemeDefinition): Record<string, string> {
   vars['--lc-page-header-text'] = page.text ?? colors.onSurface;
   vars['--lc-page-header-muted'] = page.mutedText ?? muted;
   vars['--lc-page-header-border'] = page.border ?? colors.border;
+  vars['--lc-page-header-padding-top'] = `${page.paddingTop ?? 16}px`;
+  vars['--lc-page-header-padding-bottom'] = `${page.paddingBottom ?? 20}px`;
+  vars['--lc-breadcrumb-gap'] = `${page.breadcrumbGap ?? 6}px`;
   // Group rows of the tables: a light tint of the primary colour on the surface of the content, not the colours of the
   // side bar, which may be dark.
   vars['--lc-group-row-bg'] = `color-mix(in srgb, ${colors.primary} 6%, ${colors.surface})`;
@@ -56,8 +59,12 @@ export function themeToCssVars(theme: ThemeDefinition): Record<string, string> {
   vars['--lc-selected-row-bg'] = `color-mix(in srgb, ${colors.primary} 14%, ${colors.surface})`;
   vars['--lc-selected-row-hover-bg'] = `color-mix(in srgb, ${colors.primary} 20%, ${colors.surface})`;
   vars['--lc-content-padding'] = `${layout?.content?.padding ?? 24}px`;
+  // Always set, even when equal to the padding: a theme applied after another must not keep the previous value.
+  vars['--lc-content-padding-top'] = `${layout?.content?.paddingTop ?? layout?.content?.padding ?? 24}px`;
+  vars['--lc-section-padding'] = `${layout?.section?.padding ?? 24}px`;
+  vars['--lc-section-title-height'] = `${layout?.section?.titleHeight ?? 56}px`;
   const compact = density === 'compact';
-  vars['--lc-gap'] = compact ? '6px' : '12px';
+  vars['--lc-gap'] = `${layout?.gap ?? (compact ? 6 : 12)}px`;
   vars['--lc-control-height'] = compact ? '30px' : '38px';
   return vars;
 }

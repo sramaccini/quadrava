@@ -18,6 +18,9 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
   for example `"valueKeys": { "": "summary.unassigned" }` to show «Unassigned» where the cell would be blank.
 - `tones` and `toneField` on `chart`: a colour for each category by its value (or the value of another field of the row),
   for the slices of a pie and the bars of a bar chart with a single series; the legend follows, values not listed are neutral.
+- Spacing tokens in the theme's `layout`: `pageHeader.paddingTop`, `pageHeader.paddingBottom` and `pageHeader.breadcrumbGap`,
+  `content.paddingTop` (between the header and the content), `section.padding` and `section.titleHeight`, and `gap`
+  (between components and panels, independent of `density`). The defaults keep the earlier measures.
 
 ## [0.40.0] - 2026-11-30
 

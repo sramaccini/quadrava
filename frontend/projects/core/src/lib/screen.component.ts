@@ -31,8 +31,8 @@ interface Crumb {
   host: { '(document:keydown)': 'key($event)' },
   styles: `
     :host { display: block; }
-    .page-header { padding: 16px var(--lc-content-padding, 24px) 20px; background: var(--lc-page-header-bg, #fff); color: var(--lc-page-header-text, inherit); border-bottom: 1px solid var(--lc-page-header-border, #e3e8ef); }
-    nz-breadcrumb { display: block; margin-bottom: 6px; font-size: 10px; line-height: 14px; font-weight: 500; letter-spacing: 0.06em; color: var(--lc-page-header-muted, #5d6b7a); }
+    .page-header { padding: var(--lc-page-header-padding-top, 16px) var(--lc-content-padding, 24px) var(--lc-page-header-padding-bottom, 20px); background: var(--lc-page-header-bg, #fff); color: var(--lc-page-header-text, inherit); border-bottom: 1px solid var(--lc-page-header-border, #e3e8ef); }
+    nz-breadcrumb { display: block; margin-bottom: var(--lc-breadcrumb-gap, 6px); font-size: 10px; line-height: 14px; font-weight: 500; letter-spacing: 0.06em; color: var(--lc-page-header-muted, #5d6b7a); }
     nz-breadcrumb ::ng-deep .ant-breadcrumb-link { color: inherit; }
     nz-breadcrumb ::ng-deep .ant-breadcrumb-separator { margin-inline: 6px; color: var(--lc-color-primary, #1677ff); opacity: 0.7; }
     nz-breadcrumb ::ng-deep nz-breadcrumb-item:last-child .ant-breadcrumb-link { color: var(--lc-color-primary, #1677ff); font-weight: 600; }
@@ -40,7 +40,7 @@ interface Crumb {
     nz-breadcrumb a:hover { color: var(--lc-color-primary, #1677ff); }
     h1[nz-typography] { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.3; color: inherit; }
     .description { margin: 4px 0 0; color: var(--lc-page-header-muted, #5d6b7a); }
-    .page-body { padding: var(--lc-content-padding, 24px); }
+    .page-body { padding: var(--lc-content-padding-top, var(--lc-content-padding, 24px)) var(--lc-content-padding, 24px) var(--lc-content-padding, 24px); }
     .stack { display: flex; flex-direction: column; gap: var(--lc-gap, 12px); }
     .row { display: flex; align-items: center; gap: 8px; min-width: 0; }
     /* In a narrow bar the components keep their size and a search box gives way, so the page does not widen. */

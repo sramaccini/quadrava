@@ -26,7 +26,7 @@ class WindowHost extends ScreenDialogHost {
   imports: [ScreenView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [{ provide: ScreenDialogHost, useFactory: () => new WindowHost(inject<ScreenDialogData>(NZ_MODAL_DATA)) }],
-  styles: `:host { display: block; margin: -24px; --lc-content-padding: 20px; }`,
+  styles: `:host { display: block; margin: -24px; --lc-content-padding: 20px; --lc-content-padding-top: 20px; }`,
   template: `<lc-screen-view [name]="data.request.screen" [params]="data.request.params" />`,
 })
 export class ScreenDialogComponent {

@@ -50,7 +50,8 @@ export function drawTabs(tabs: readonly NavigationTab[], runtime: ScreenRuntime,
   imports: [IconComponent, NzDropdownModule, NzMenuModule, NzTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: block; margin: 12px 0 -20px; }
+    /* On the lower edge of the header: down by the space the header leaves under its content. */
+    :host { display: block; margin: 12px 0 calc(-1 * var(--lc-page-header-padding-bottom, 20px)); }
     ul.bar { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; overflow-x: auto; }
     .bar a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; white-space: nowrap; color: var(--lc-page-header-muted, #5d6b7a);
       border-bottom: 2px solid transparent; text-decoration: none; }

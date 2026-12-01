@@ -24,7 +24,7 @@ import { ScreenView } from './pages/screen-view.component';
     .tab { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px 16px; padding: 8px 0; }
     nz-select { width: 100%; }
     /* A section is a screen: no page margins inside the dialog. */
-    .section { --lc-content-padding: 0; padding-top: 8px; }
+    .section { --lc-content-padding: 0; --lc-content-padding-top: 0; padding-top: 8px; }
   `,
   template: `
     <nz-modal [nzVisible]="open()" [nzTitle]="i18n.t('app.settings')" [nzFooter]="footer" [nzWidth]="sections().length ? 720 : 480" [nzBodyStyle]="{ height: sections().length ? 'min(60vh, 520px)' : '220px', overflow: 'auto' }" nzCentered (nzOnCancel)="open.set(false)">

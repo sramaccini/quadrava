@@ -63,6 +63,29 @@ describe('themeToCssVars', () => {
     expect(vars['--lc-header-height']).toBe('48px');
     expect(vars['--lc-page-header-bg']).toBe('#fafafa');
     expect(vars['--lc-content-padding']).toBe('16px');
+    // Without paddingTop the content starts at its padding.
+    expect(vars['--lc-content-padding-top']).toBe('16px');
+  });
+
+  it('spacing: page header, content, sections and gap from the layout, with the earlier measures as defaults', () => {
+    const defaults = themeToCssVars({ ...theme, tokens: { ...theme.tokens, density: 'comfortable' } });
+    expect([defaults['--lc-page-header-padding-top'], defaults['--lc-page-header-padding-bottom'], defaults['--lc-breadcrumb-gap']]).toEqual(['16px', '20px', '6px']);
+    expect([defaults['--lc-content-padding-top'], defaults['--lc-section-padding'], defaults['--lc-section-title-height'], defaults['--lc-gap']]).toEqual(['24px', '24px', '56px', '12px']);
+    expect(themeToCssVars({ ...theme, tokens: { ...theme.tokens, density: 'compact' } })['--lc-gap']).toBe('6px');
+    const vars = themeToCssVars({
+      ...theme,
+      tokens: {
+        ...theme.tokens,
+        density: 'compact',
+        layout: { pageHeader: { paddingTop: 12, paddingBottom: 12, breadcrumbGap: 10 }, content: { padding: 24, paddingTop: 16 }, section: { padding: 16, titleHeight: 44 }, gap: 12 },
+      },
+    });
+    expect([vars['--lc-page-header-padding-top'], vars['--lc-page-header-padding-bottom'], vars['--lc-breadcrumb-gap']]).toEqual(['12px', '12px', '10px']);
+    expect([vars['--lc-content-padding'], vars['--lc-content-padding-top']]).toEqual(['24px', '16px']);
+    expect([vars['--lc-section-padding'], vars['--lc-section-title-height']]).toEqual(['16px', '44px']);
+    // gap wins over the density, which still lowers the controls.
+    expect(vars['--lc-gap']).toBe('12px');
+    expect(vars['--lc-control-height']).toBe('30px');
   });
 
   it('the secondary text of a top bar with a colour of its own follows the bar, not the muted text of the page', () => {
