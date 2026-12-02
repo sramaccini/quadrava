@@ -84,7 +84,7 @@ services:
     restart: on-failure
 
   redis:
-    image: redis:8.2
+    image: redis:8.12
 
   # The runtime image (docker/runtime): the demo with the examples, its services through this BFF.
   runtime:
