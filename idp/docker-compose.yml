@@ -17,6 +17,6 @@ services:
       - ./realm-quadrava.json:/opt/keycloak/data/import/realm-quadrava.json:ro
   # The sessions of the BFF (Spring Session): they survive a restart of the BFF, and Keycloak can close them.
   redis:
-    image: redis:8.2
+    image: redis:8.12
     ports:
       - "6379:6379"
