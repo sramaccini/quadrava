@@ -706,6 +706,8 @@ export interface SquareChartNode extends NodeBase {
 export interface DataColumnDefinition extends TableColumnDefinition {
   filter?: 'text' | 'select' | 'number' | 'date';
   groupable?: boolean;
+  /** Header of the groups of this column, with `value` and `text` (the value as shown); «Label: text» if absent. */
+  groupLabel?: string;
 }
 export interface DataTableNode extends NodeBase {
   type: 'dataTable';

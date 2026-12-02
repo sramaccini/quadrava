@@ -98,6 +98,16 @@ describe('serverDataTable', () => {
     expect(lastRequest(h).page).toBe(1);
   });
 
+  it('a column with groupLabel writes the header of its groups, with value and text', async () => {
+    const columns = (table() as unknown as { columns: Record<string, unknown>[] }).columns.map((c) => (c['field'] === 'account' ? { ...c, groupLabel: "{{ value == 'Cash' ? 'Petty cash' : text }}" } : c));
+    const h = await render({ groupBy: ['account'], columns });
+    await h.until(() => h.el.querySelectorAll('lc-server-data-table tr.group-row').length === 2, 'groups');
+    const groups = [...h.el.querySelectorAll('lc-server-data-table tr.group-row .group-label')].map((g) => plain(g.textContent));
+    expect(groups).toEqual(['Bank (6)', 'Petty cash (6)']);
+    expect(h.el.querySelectorAll('lc-server-data-table tr.group-row button.toggle')[1].getAttribute('aria-label')).toBe('Expand or collapse the group Petty cash');
+    expect(h.reports).toEqual([]);
+  });
+
   it('the values of a choice filter come from the service, with the other filters applied', async () => {
     const h = await render();
     await h.until(() => body(h).length === 5, 'rows');

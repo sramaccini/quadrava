@@ -101,6 +101,27 @@ describe('datatable', () => {
     expect(groups()).toEqual(['Category: Rent (1)', 'Category: Sales (2)', 'Category: Supplies (2)']);
   });
 
+  it('a column with groupLabel writes the header of its groups, with value and text', async () => {
+    const columns = (table() as unknown as { columns: Record<string, unknown>[] }).columns;
+    const h = await render({
+      groupBy: ['account', 'category'],
+      pageSize: 20,
+      columns: columns.map((c) =>
+        c['field'] === 'account'
+          ? { ...c, groupLabel: '{{ text }}', valueKeys: { Bank: 'lc.yes' } }
+          : c['field'] === 'category'
+            ? { ...c, groupLabel: "{{ value == 'Rent' ? 'Fixed costs' : text }}" }
+            : c,
+      ),
+    });
+    await h.until(() => h.el.querySelectorAll('lc-data-table tr.group-row').length === 7, 'groups');
+    const groups = [...h.el.querySelectorAll('lc-data-table tr.group-row .group-label')].map((g) => plain(g.textContent));
+    expect(groups.slice(0, 3)).toEqual(['Yes (3)', 'Fixed costs (1)', 'Sales (1)']);
+    expect(groups[4]).toBe('Cash (2)');
+    expect(h.el.querySelector('lc-data-table tr.group-row button.toggle')?.getAttribute('aria-label')).toBe('Expand or collapse the group Yes');
+    expect(h.reports).toEqual([]);
+  });
+
   it('paging also counts the group headers', async () => {
     const h = await render({ groupBy: ['account'], pageSize: 5 });
     await h.until(() => bodyRows(h).length === 5, 'first page');

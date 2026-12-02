@@ -12,6 +12,12 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- `groupLabel` on the columns of `dataTable` and `serverDataTable`: the header of the groups of that column, with the
+  value of the group in `value` and `text` (as shown), for example `"groupLabel": "{{ text }}"` for the value alone
+  instead of «Label: value». The button that opens and closes the group is named with the same text.
+
 ## [0.41.0] - 2026-12-01
 
 ### Added

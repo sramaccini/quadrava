@@ -430,10 +430,12 @@ export class DataTableComponent {
     return text;
   }
 
+  /** Header of a group: the `groupLabel` of its column, with `value` and `text`, or «Label: text». */
   protected groupLabel(field: string, value: unknown): string {
     const column = this.byField().get(field);
-    const text = column ? this.format(value, column).text : String(value ?? '');
-    return `${column ? this.label(column) : field}: ${text || '—'}`;
+    const text = (column ? this.format(value, column).text : String(value ?? '')) || '—';
+    if (column?.groupLabel !== undefined) return this.runtime().text(column.groupLabel, { ...this.scope(), value, text });
+    return `${column ? this.label(column) : field}: ${text}`;
   }
 
   protected color(tone: NonNullable<FormattedValue['tone']>): string {
