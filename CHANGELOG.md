@@ -12,6 +12,12 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- The CLI on npmjs as `@logicwarez/quadrava-cli`, installed with no token or `.npmrc` entry
+  (`npx @logicwarez/quadrava-cli@0.42.0 validate`): 0.42.0 is there, and every release publishes it, with provenance,
+  next to `@sramaccini/quadrava-cli` on GitHub Packages (ADR-20, amended).
+
 ## [0.42.0] - 2026-12-02
 
 ### Added

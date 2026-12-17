@@ -72,7 +72,8 @@ package.json files: 0.2.0                                        │ the checks 
 - nginx resolves the host of the BFF when it starts; a BFF whose name is not known yet at that moment stops the container.
 - Studio has no image yet: it is published as static files (DEVELOPMENT-GUIDE) and as the desktop app (ADR-17).
 - A project checks itself in its own CI with the CLI of the version of Quadrava it runs on, before reaching the
-  registry; installing the CLI from GitHub Packages needs a token with `read:packages`.
+  registry; installing the CLI from GitHub Packages needs a token with `read:packages`, from npmjs (since 0.42.0,
+  amendment below) nothing.
 
 ## Amendment (28 November 2026): the CLI on npmjs before 1.0.0
 
@@ -90,3 +91,7 @@ version after the organisation `logicwarez` exists on npmjs:
   `NPMJS_CLI` set to `true` turns the job on. Until then the CLI is on GitHub Packages only, and the documents
   install it from there.
 - **The libraries** stay on GitHub Packages only: no consumer installs them from npmjs yet.
+
+**Done on 17 December 2026.** The organisation `logicwarez` exists on npmjs; the first version published by hand is
+0.42.0 (built from its tag, not 0.35.0), with `release.yml` of this repository as trusted publisher and `NPMJS_CLI`
+set to `true`: from the next release the job publishes every version. The documents install the CLI from npmjs.

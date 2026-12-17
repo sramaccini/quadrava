@@ -8,20 +8,15 @@ Node.js 20 or later; no dependencies. The version of the CLI is the version of Q
 
 ## Install
 
-The package is on GitHub Packages, which asks for a token even to read public packages. In the project, an `.npmrc`:
-
-```
-@sramaccini:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
-```
-
-with `GITHUB_TOKEN` a token with `read:packages` (in GitHub Actions, the token of the workflow with
-`permissions: packages: read`). Then:
+The package is on npmjs as `@logicwarez/quadrava-cli`, with no token and no `.npmrc` entry:
 
 ```bash
-npm install --save-dev @sramaccini/quadrava-cli@0.42.0
+npm install --save-dev @logicwarez/quadrava-cli@0.42.0
 npx quadrava validate
 ```
+
+Every release also publishes the same package as `@sramaccini/quadrava-cli` on GitHub Packages, which asks for a
+token with `read:packages` even to read it; the versions before 0.42.0 are only there.
 
 ## Commands
 
@@ -113,20 +108,14 @@ wrong command.
 ```yaml
 permissions:
   contents: read
-  packages: read
 steps:
   - uses: actions/checkout@v7
   - uses: actions/setup-node@v7
     with:
       node-version: 24
-      registry-url: https://npm.pkg.github.com
-      scope: '@sramaccini'
-  - run: npx --yes @sramaccini/quadrava-cli@0.42.0 validate quadrava
+  - run: npx --yes @logicwarez/quadrava-cli@0.42.0 validate quadrava
+  - run: npx --yes @logicwarez/quadrava-cli@0.42.0 publish quadrava --registry https://registry.example --app tracker --env testing
     env:
-      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  - run: npx --yes @sramaccini/quadrava-cli@0.42.0 publish quadrava --registry https://registry.example --app tracker --env testing
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       QUADRAVA_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
 ```
 
