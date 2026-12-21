@@ -1311,7 +1311,7 @@ with the call sending only the field that changed: `"body": "{{ {field: value} }
   commas, `richtext` as formatted text. `display: "heading"` makes a text field a large title (its label stays for
   screen readers only). An empty value shows `emptyText` («Click to add» if absent) in a quiet colour.
 - **Opening.** A click, or Enter or Space on the focused value, opens the editor of that field only, with the focus in
-  it. Opening another field closes the first one without saving it. A field with `readOnlyIf` true is only text: no
+  it. Opening another field closes the first one without saving it (unless `drafts` is on, below). A field with `readOnlyIf` true is only text: no
   button, no focus.
 - **Confirming.** Single-line fields (`text`, `number`, `radio`, `multiselect`, `tags`, `date`, `datetime`)
   have two small buttons on the right, ✓ and ✕; Enter in the text box confirms. A `select` or a `lookup` opens with
@@ -1330,7 +1330,39 @@ with the call sending only the field that changed: `"body": "{{ {field: value} }
 - **Other types.** `file`, `password` and `repeater` fields are drawn as in a normal form; the `actions` of the
   form, if any, stay under the fields.
 
-The showcase «Forms» has a work item in the section «Inline editing».
+**Unsaved text that survives: `drafts`.** With `"drafts": true` beside `edit: "inline"` (off by default) what the user is
+writing is never lost to another click or to a new read of the source, for example with a `live` source or after a
+refused save.
+
+```json
+{ "type": "form", "source": "workItem", "edit": "inline", "drafts": true, "fields": [ ... ], "onSave": [ ... ] }
+```
+
+```
+  Summary
+  ┌────────────────────────────────┐
+  │ Login fails with SSO           │   the text of the user
+  └────────────────────────────────┘
+                           [✓] [✕]     ✓ waits for the choice
+  ┃ The saved value has changed while you were writing. It is now:
+  ┃ Login fails after the update       written by someone else
+  ┃ [Keep mine] [Use theirs]
+```
+
+- **More fields open.** A field with unsaved text stays open when another one opens, each with its own ✓ and ✕; one
+  opened and not changed closes. Lists, checkboxes, actions under a field and the `set` and `focus` steps leave the other
+  open fields alone, and a save in progress blocks only its own field (and the `actions` of the form).
+- **A new read of the source** replaces only the fields without unsaved text. ✕ and Escape put back the value saved now,
+  not the one of when the field was opened.
+- **The saved value has changed under the text.** A notice under the field, read out by screen readers, shows the value
+  saved now, and the field cannot be saved until the user chooses: «Keep mine» keeps the text, which can then be saved
+  over it; «Use theirs» drops the text. If the new saved value is the very text of the user, the editor just closes.
+- **The field went away or became read-only.** The text stays, to be read and copied, with a button that discards it.
+- **Another record.** When the source answers a different request (another address or other parameters) the open fields
+  close and their text is dropped: it belonged to the record before.
+- `file`, `password` and `repeater` fields are not opened one at a time, so `drafts` does not concern them.
+
+The showcase «Forms» has a work item in the section «Inline editing», with a button that changes it as another user.
 
 ### 2.37 Highlighted rows and cards
 

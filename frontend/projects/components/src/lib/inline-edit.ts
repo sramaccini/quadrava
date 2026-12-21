@@ -1,5 +1,19 @@
 import { formatValue, type FormatLabels } from 'core';
 import type { FieldDefinition } from 'schema';
+import type { FormItem } from './form-fields';
+
+/** A field of an inline form with its editor open. */
+export interface OpenField {
+  readonly item: FormItem;
+  /** Its place among the fields, kept if a reload takes the field away while it has unsaved text. */
+  readonly index: number;
+  /** The value the text was typed over: the one the user has seen. */
+  readonly base: unknown;
+  /** The value saved now, which cancelling puts back: with `drafts` it follows the reloads of the source. */
+  readonly saved: unknown;
+  /** Confirming it was tried: its messages are shown. */
+  readonly tried: boolean;
+}
 
 /**
  * Types of field that an inline form shows as text and opens one at a time. Checkboxes and switches stay controls that
@@ -56,4 +70,14 @@ export function inlineText(field: FieldDefinition, value: unknown, locale: strin
 export function sameValue(a: unknown, b: unknown): boolean {
   if (isEmptyValue(a) && isEmptyValue(b)) return true;
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** The editor holds something that is not saved. */
+export function isUnsaved(open: OpenField, typed: unknown): boolean {
+  return !sameValue(typed, open.saved);
+}
+
+/** The saved value is no longer the one the text was typed over, nor the text itself: the user must choose which one stays. */
+export function mustChoose(open: OpenField, typed: unknown): boolean {
+  return isUnsaved(open, typed) && !sameValue(open.saved, open.base);
 }

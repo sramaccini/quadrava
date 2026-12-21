@@ -542,6 +542,7 @@
           "type": "form",
           "source": "workItem",
           "edit": "inline",
+          "drafts": true,
           "fields": [
             {
               "name": "summary",
@@ -618,6 +619,23 @@
             },
             {
               "toast": "{{ t('showcase_form.inline_saved', 'Saved: {field}', {'field': field}) }}"
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "id": "inline-other-user",
+          "label": "{{ t('showcase_form.inline_other', 'Change the summary as another user') }}",
+          "onClick": [
+            {
+              "call": "patchWorkItem",
+              "args": {
+                "field": "summary",
+                "value": "Login fails after the password change (seen by two customers)"
+              }
+            },
+            {
+              "refresh": "workItem"
             }
           ]
         }

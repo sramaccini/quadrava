@@ -9,12 +9,15 @@ import { BusyComponent } from './busy.component';
 import { FieldControlComponent } from './field-control.component';
 import { labelInControl } from './file-field.component';
 import { IconComponent } from './icon.component';
-import { confirmsOnPick, emptyAsNull, inlineText, isEmptyValue, isInlineType, isMultiLine, isToggle, sameValue } from './inline-edit';
+import { confirmsOnPick, emptyAsNull, inlineText, isEmptyValue, isInlineType, isMultiLine, isToggle, isUnsaved, mustChoose, sameValue, type OpenField } from './inline-edit';
 import { LookupComponent } from './lookup.component';
 import { MarkdownComponent } from './markdown.component';
 import { checkValue, personalValues, repeaterRows, validationEnv } from './field-validation';
 import { dataItems, itemValue, screenItems, withItemValue, type FormItem, ownValues } from './form-fields';
 import { nextId } from './shared';
+
+/** Fields whose value changes at every key. */
+const TYPED: ReadonlySet<FieldDefinition['type']> = new Set(['text', 'number', 'textarea', 'richtext']);
 
 /**
  * Form: initial values come from the `source` data source (if it returns an object); actions receive `form` in the scope,
@@ -33,6 +36,8 @@ import { nextId } from './shared';
  * fields are confirmed with ✓ or Enter, multi-line ones with Save or Ctrl+Enter, a select or a lookup (opened with its
  * list) by choosing a value; ✕, Cancel or Escape restore the value. Confirming checks the field, then runs `onSave`
  * with `field` and `value`: an error keeps the editor open. A field that cannot be changed (readOnlyIf) is only text.
+ * With `drafts` more fields stay open together, each with its own ✓ and ✕, and a reload of the source never touches the
+ * text not saved yet: when the saved value has changed under it, a notice asks which of the two stays before saving.
  * Checkboxes and switches stay controls: every change runs `onSave` at once and goes back if it fails.
  * A field with `onChange` runs its steps after every change made by the user (free text when leaving it). A `set` step on
  * `form.<field>` writes a field as if the user had typed it, from the steps of the form or, with the id of the form,
@@ -82,6 +87,12 @@ import { nextId } from './shared';
     .heading-editor ::ng-deep input { font-size: 20px; font-weight: 600; }
     .editor-actions { display: flex; gap: 8px; margin-top: 8px; }
     .editor-actions.icons { justify-content: flex-end; gap: 4px; }
+    /* Drafts: what the user must know of a field with unsaved text, under its editor. */
+    .draft-notice { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--lc-color-border); border-inline-start: 3px solid var(--lc-color-primary); border-radius: var(--lc-radius, 6px); }
+    .draft-value { max-height: 160px; overflow: auto; margin-block: 4px; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+    .draft-value.formatted { white-space: normal; }
+    .draft-value:focus-visible { outline: 2px solid var(--lc-color-primary); outline-offset: 2px; }
+    .draft-notice .editor-actions { flex-wrap: wrap; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   `,
   template: `
@@ -90,9 +101,11 @@ import { nextId } from './shared';
     }
     <lc-busy [busy]="fieldsLoading()">
     <form nz-form ngNoForm nzLayout="vertical" novalidate [class.grid]="!flow() && columns() > 1" [class.flow]="flow()" [class.wide]="hasRows()" [style.--lc-form-columns]="columns()" (submit)="$event.preventDefault()">
-      @for (item of items(); track item.key) {
+      @for (item of shownItems(); track item.key) {
         @let field = item.field;
-        @if (runtime().isVisible(field, fieldScope())) {
+        @let open = isOpen(item);
+        @let lost = open && isLost(item);
+        @if ((open && drafts()) || runtime().isVisible(field, fieldScope())) {
           <nz-form-item [attr.data-lc-input]="id + item.key" [attr.data-lc-required]="required(item) ? '' : null" [style.--lc-field-span]="span(field)" [class.line]="flow() && (!field.width || field.width === 'full')" [class.full]="field.width === 'full'">
             @let inlineField = inline() && isInlineType(field);
             @let inlineToggle = inline() && isToggle(field);
@@ -106,7 +119,7 @@ import { nextId } from './shared';
               [nzErrorTip]="problem.error ?? undefined"
               [nzWarningTip]="problem.warning ?? undefined"
             >
-              @if (inlineField && editing() !== item.key) {
+              @if (inlineField && !open) {
                 @let locked = readOnly(field);
                 @let value = valueOf(item);
                 <div
@@ -133,14 +146,29 @@ import { nextId } from './shared';
                     {{ shownText(item, value) }}
                   }
                 </div>
+              } @else if (lost) {
+                <div class="draft-notice" role="group" [attr.aria-labelledby]="id + item.key + '-label'" (keydown.escape)="cancel(item)">
+                  <div role="alert">{{ i18n.t('lc.drafts.lost') }}</div>
+                  <div class="draft-value" tabindex="0" role="group" [attr.aria-label]="i18n.t('lc.drafts.yours')">
+                    @let typedValue = valueOf(item);
+                    @if (field.type === 'lookup' && !isEmptyValue(typedValue)) {
+                      <lc-lookup [textOnly]="true" [field]="field" [runtime]="runtime()" [scope]="fieldScope()" [value]="typedValue" />
+                    } @else {{{ isEmptyValue(typedValue) ? i18n.t('lc.drafts.empty') : field.type === 'richtext' ? typedValue : shownText(item, typedValue) }}}
+                  </div>
+                  <div class="editor-actions">
+                    <button nz-button nzSize="small" type="button" [id]="id + item.key + '-discard'" (click)="cancel(item)">{{ i18n.t('lc.drafts.discard') }}</button>
+                  </div>
+                </div>
               } @else {
-              <div [class.heading-editor]="inlineField && field.display === 'heading'" (keydown)="inlineField ? editorKey($event, item) : null">
+              @let blocked = isBlocked(item);
+              @let choose = open && !blocked && toChoose(item);
+              <div [class.heading-editor]="inlineField && field.display === 'heading'" (keydown)="inlineField ? editorKey($event, item) : null" (focusout)="reportChange(item)">
               <lc-field-control
                 [field]="field"
                 [runtime]="runtime()"
                 [scope]="fieldScope()"
                 [value]="valueOf(item)"
-                [disabled]="readOnly(field) || ((inlineField || inlineToggle) && busy())"
+                [disabled]="readOnly(field) || ((inlineField || inlineToggle) && blocked)"
                 [openOnStart]="inlineField && confirmsOnPick(field)"
                 [inputId]="id + item.key"
                 [labelId]="id + item.key + '-label'"
@@ -152,31 +180,54 @@ import { nextId } from './shared';
                 [cellErrors]="cellErrors()[item.key] ?? {}"
                 [personal]="personal()"
                 [remote]="remote()"
-                [commitOn]="field.onChange ? 'change' : 'input'"
+                [commitOn]="field.onChange && !(inlineField && drafts()) ? 'change' : 'input'"
                 (valueChange)="inlineToggle ? toggle(item, $event) : inlineField ? changed(item, $event) : typed(item, $event)"
               />
               @if (inlineField) {
                 @if (isMultiLine(field)) {
                   <div class="editor-actions">
-                    <button nz-button nzType="primary" type="button" [nzLoading]="busy()" (click)="save(item)">{{ i18n.t('lc.inline.save') }}</button>
-                    <button nz-button type="button" [disabled]="busy()" (click)="cancel(item)">{{ i18n.t('lc.cancel') }}</button>
+                    <button nz-button nzType="primary" type="button" [nzLoading]="blocked" [disabled]="choose" (click)="save(item)">{{ i18n.t('lc.inline.save') }}</button>
+                    <button nz-button type="button" [disabled]="blocked" (click)="cancel(item)">{{ i18n.t('lc.cancel') }}</button>
                   </div>
                 } @else {
                   <div class="editor-actions icons">
-                    @if (!confirmsOnPick(field)) {
-                      <button nz-button nzSize="small" type="button" [nzLoading]="busy()" [attr.aria-label]="i18n.t('lc.confirm')" (click)="save(item)">
-                        @if (!busy()) {
+                    @if (!confirmsOnPick(field) || (drafts() && !blocked && hasDraft(item))) {
+                      <button nz-button nzSize="small" type="button" [nzLoading]="blocked" [disabled]="choose" [attr.aria-label]="i18n.t('lc.confirm')" (click)="save(item)">
+                        @if (!blocked) {
                           <lc-icon name="check" />
                         }
                       </button>
                     }
-                    <button nz-button nzSize="small" type="button" [disabled]="busy()" [attr.aria-label]="i18n.t('lc.cancel')" (click)="cancel(item)"><lc-icon name="close" /></button>
+                    <button nz-button nzSize="small" type="button" [disabled]="blocked" [attr.aria-label]="i18n.t('lc.cancel')" (click)="cancel(item)"><lc-icon name="close" /></button>
+                  </div>
+                }
+                @if (choose) {
+                  @let saved = savedValue(item);
+                  @let long = isLong(saved);
+                  <div class="draft-notice" role="group" [attr.aria-labelledby]="id + item.key + '-label'">
+                    <!-- Read out as it appears; a long value is left out of it and can be reached with the keyboard. -->
+                    <div [attr.role]="long ? null : 'alert'">
+                      <div [attr.role]="long ? 'alert' : null">{{ i18n.t('lc.drafts.changed') }}</div>
+                      <div class="draft-value" [class.formatted]="field.type === 'richtext'" [attr.tabindex]="long ? 0 : null" [attr.role]="long ? 'group' : null" [attr.aria-label]="long ? i18n.t('lc.drafts.saved') : null">
+                        @if (isEmptyValue(saved)) {
+                          <span class="empty">{{ i18n.t('lc.drafts.empty') }}</span>
+                        } @else if (field.type === 'richtext') {
+                          <lc-markdown [source]="$any(saved)" />
+                        } @else if (field.type === 'lookup') {
+                          <lc-lookup [textOnly]="true" [field]="field" [runtime]="runtime()" [scope]="fieldScope()" [value]="saved" />
+                        } @else {{{ shownText(item, saved) }}}
+                      </div>
+                    </div>
+                    <div class="editor-actions">
+                      <button nz-button nzSize="small" type="button" (click)="keepMine(item)">{{ i18n.t('lc.drafts.keep') }}</button>
+                      <button nz-button nzSize="small" type="button" (click)="cancel(item)">{{ i18n.t('lc.drafts.use') }}</button>
+                    </div>
                   </div>
                 }
               }
               </div>
               }
-              @if (field.actions?.length && editing() !== item.key) {
+              @if (field.actions?.length && !open) {
                 @let actionScope = fieldActionScope(item);
                 <div class="field-actions" role="group" [attr.aria-labelledby]="labelInControl(field) ? null : id + item.key + '-label'">
                   @for (action of field.actions; track $index) {
@@ -187,7 +238,7 @@ import { nextId } from './shared';
                         nzSize="small"
                         type="button"
                         [attr.title]="action.tooltip ? runtime().text(action.tooltip, actionScope) : null"
-                        [disabled]="busy() || fieldsLoading() || (action.onClick ? false : readOnly(field)) || !runtime().isEnabled(action, actionScope)"
+                        [disabled]="isBlocked(item) || fieldsLoading() || (action.onClick ? false : readOnly(field)) || !runtime().isEnabled(action, actionScope)"
                         (click)="runFieldAction(item, action)"
                       >
                         @if (action.icon) {
@@ -207,7 +258,7 @@ import { nextId } from './shared';
         @for (action of node().actions ?? []; track $index) {
           @if (runtime().isVisible(action, fieldScope())) {
             <span nz-tooltip [nzTooltipTitle]="action.tooltip ? runtime().text(action.tooltip, fieldScope()) : null">
-              <button nz-button nzType="primary" type="button" [nzLoading]="busy()" [disabled]="busy() || fieldsLoading() || !runtime().isEnabled(action, fieldScope())" (click)="run(action)">
+              <button nz-button nzType="primary" type="button" [nzLoading]="busy()" [disabled]="busy() || saving().size > 0 || fieldsLoading() || !runtime().isEnabled(action, fieldScope())" (click)="run(action)">
                 @if (action.icon && !busy()) {
                   <lc-icon [name]="action.icon" />
                 }
@@ -276,12 +327,18 @@ export class FormComponent {
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
 
-  /** Inline editing: the values as text, one field at a time opened. */
+  /** Inline editing: the values as text, one field at a time opened (more than one with `drafts`). */
   protected readonly inline = computed(() => this.node().edit === 'inline');
-  /** Key of the field being edited inline; its value when it was opened; whether confirming it was tried. */
-  protected readonly editing = signal<string | null>(null);
-  private before: unknown = null;
-  private readonly tried = signal(false);
+  /** The unsaved text of an inline form is kept: when another field opens, and when the source is read again. */
+  protected readonly drafts = computed(() => this.inline() && this.node().drafts === true);
+  /** The fields being edited inline, by their key: one at most, without `drafts`. */
+  private readonly editors = signal<Readonly<Record<string, OpenField>>>({});
+  /** With `drafts`: keys of the fields being saved; the others can be used meanwhile. */
+  protected readonly saving = signal<ReadonlySet<string>>(new Set());
+  /** With `drafts`: fields whose `onChange` steps have not seen the last text typed; they run when it loses the focus. */
+  private readonly unreported = new Set<string>();
+  /** With `drafts`: where the values come from (screen and request), to tell a reload from another record. */
+  private origin: { readonly runtime: ScreenRuntime; readonly request: string | null } | null = null;
 
   /** The form contains repeatable rows. */
   protected readonly hasRows = computed(() => this.node().fields.some((f) => f.type === 'repeater'));
@@ -313,6 +370,16 @@ export class FormComponent {
     const own = screenItems(node.fields);
     if (!node.fieldsFrom) return own;
     return [...own, ...dataItems(rowsOf(this.fieldsSource()?.data), node.fieldsFrom, new Set(node.fields.map((f) => f.name)))];
+  });
+
+  /** The fields drawn: those of the form, and those a reload took away while they had unsaved text, at their place. */
+  protected readonly shownItems = computed<FormItem[]>(() => {
+    const items = this.items();
+    const gone = Object.values(this.editors()).filter((open) => !items.some((i) => i.key === open.item.key));
+    if (!gone.length) return items;
+    const out = [...items];
+    for (const open of gone) out.splice(Math.min(open.index, out.length), 0, open.item);
+    return out;
   });
 
   /** Columns taken by a field, never more than those of the grid. */
@@ -347,7 +414,16 @@ export class FormComponent {
     effect(() => {
       const data = this.sourceData();
       if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
-        untracked(() => this.values.set(this.normalize({ ...this.empty(), ...(data as Record<string, unknown>) })));
+        untracked(() => this.load(this.normalize({ ...this.empty(), ...(data as Record<string, unknown>) })));
+      }
+    });
+    // With `drafts`, a field open that can no longer be changed: without unsaved text it closes, with it the text stays.
+    effect(() => {
+      if (!this.drafts()) return;
+      for (const open of Object.values(this.editors())) {
+        if (!this.isLost(open.item)) continue;
+        if (!this.hasDraft(open.item)) untracked(() => this.close(open.item));
+        else if (this.hasFocus(open.item)) this.focusAfterRender(this.id + open.item.key + '-discard');
       }
     });
     // The `focus` step can reach a field of a form with an id.
@@ -367,6 +443,118 @@ export class FormComponent {
     });
   }
 
+  /**
+   * The values of the source. With `drafts` the fields with unsaved text keep it and only learn the value saved now; a
+   * text equal to it is no longer unsaved, and its editor closes. The answer to another request is another record: the
+   * text typed for the one before does not belong to it.
+   */
+  private load(next: Record<string, unknown>): void {
+    if (!this.drafts()) {
+      this.values.set(next);
+      return;
+    }
+    const origin = { runtime: this.runtime(), request: this.runtime().loadedRequest(this.node().source!) };
+    const before = this.origin;
+    this.origin = origin;
+    if (before && (before.runtime !== origin.runtime || before.request !== origin.request)) {
+      this.editors.set({});
+      this.unreported.clear();
+      this.serverErrors.set({});
+      this.values.set(next);
+      return;
+    }
+    const into = this.node().fieldsFrom?.into;
+    const editors: Record<string, OpenField> = {};
+    let values = next;
+    for (const [key, open] of Object.entries(this.editors())) {
+      const typed = this.valueOf(open.item);
+      const saved = itemValue(next, open.item, into);
+      if (this.saving().has(key)) {
+        // Its save is in progress: what it finds here is decided at its end.
+        values = withItemValue(values, open.item, into, typed);
+        editors[key] = { ...open, saved };
+      } else if (!isUnsaved(open, typed)) {
+        editors[key] = { ...open, base: saved, saved };
+      } else if (sameValue(typed, saved)) {
+        this.unreported.delete(key);
+        if (this.hasFocus(open.item)) this.focusAfterRender(this.id + key + '-view');
+      } else {
+        values = withItemValue(values, open.item, into, typed);
+        editors[key] = { ...open, saved };
+      }
+    }
+    this.editors.set(editors);
+    this.values.set(values);
+  }
+
+  /** The editor of an inline field is open. */
+  protected isOpen(item: FormItem): boolean {
+    return item.key in this.editors();
+  }
+
+  /** The value of an open field that is saved now. */
+  protected savedValue(item: FormItem): unknown {
+    return this.editors()[item.key]?.saved;
+  }
+
+  /** An open field holds something not saved. */
+  protected hasDraft(item: FormItem): boolean {
+    const open = this.editors()[item.key];
+    return !!open && isUnsaved(open, this.valueOf(item));
+  }
+
+  /** With `drafts`: the saved value changed under the text, and the user has not said which one stays. */
+  protected toChoose(item: FormItem): boolean {
+    const open = this.editors()[item.key];
+    return this.drafts() && !!open && mustChoose(open, this.valueOf(item));
+  }
+
+  /** What the fields would see if nothing were being typed: the values with the saved ones of the open fields. */
+  private readonly savedScope = computed<Scope>(() => {
+    const into = this.node().fieldsFrom?.into;
+    const form = Object.values(this.editors()).reduce((values, open) => withItemValue(values, open.item, into, open.saved), this.values());
+    return { ...this.scope(), form, formFields: ownValues(form, this.items(), into) };
+  });
+
+  /**
+   * With `drafts`: an open field is no longer on the form, or can no longer be changed. It depends on the saved values: a
+   * status that locks its own field once closed can still be saved as closed.
+   */
+  protected isLost(item: FormItem): boolean {
+    if (!this.drafts() || !isInlineType(item.field) || !this.isOpen(item) || this.isBlocked(item) || this.fieldsLoading()) return false;
+    const now = this.items().find((i) => i.key === item.key);
+    return !now || !this.runtime().isVisible(now.field, this.savedScope()) || this.runtime().isReadOnly(now.field, this.savedScope());
+  }
+
+  /** A save in progress blocks the whole form, with `drafts` only the field being saved. */
+  protected isBlocked(item: FormItem): boolean {
+    return this.busy() || this.saving().has(item.key);
+  }
+
+  private block(item: FormItem, on: boolean): void {
+    if (!this.drafts()) {
+      this.busy.set(on);
+      return;
+    }
+    this.saving.update((keys) => {
+      const next = new Set(keys);
+      if (on) next.add(item.key);
+      else next.delete(item.key);
+      return next;
+    });
+  }
+
+  /** A value too long to be read out with its notice. */
+  protected isLong(value: unknown): boolean {
+    return typeof value === 'string' && (value.length > 200 || value.split('\n').length > 4);
+  }
+
+  /** The notice of a changed value: the text stays, and can be saved over the value now shown. */
+  protected keepMine(item: FormItem): void {
+    this.editors.update((all) => (all[item.key] ? { ...all, [item.key]: { ...all[item.key], base: all[item.key].saved } } : all));
+    this.focusAfterRender(this.id + item.key);
+  }
+
   /** The fields of the form for the `set` step: its values, and a write as if the user had typed the value. */
   private readonly fields: FormFields = {
     values: () => untracked(() => this.values()),
@@ -378,8 +566,8 @@ export class FormComponent {
 
   /**
    * A `set` step on a field: it takes the value as typed, without saving. In an inline form the editor of the field opens
-   * with the value (a checkbox or switch is saved at once, as a click); while another field is being saved the value is
-   * not written.
+   * with the value (a checkbox or switch is saved at once, as a click); while another field is being saved (with `drafts`,
+   * that field) the value is not written.
    */
   private write(key: string, value: unknown): boolean {
     const item = this.items().find((i) => i.key === key);
@@ -387,8 +575,8 @@ export class FormComponent {
     if (this.inline() && isToggle(item.field)) {
       void this.toggle(item, value);
     } else if (this.inline() && isInlineType(item.field)) {
-      if (this.editing() !== item.key) this.edit(item);
-      if (this.editing() === item.key) this.set(item, value);
+      if (!this.isOpen(item)) this.edit(item);
+      if (this.isOpen(item) && !this.saving().has(item.key)) this.set(item, value);
     } else {
       this.set(item, value);
     }
@@ -402,7 +590,7 @@ export class FormComponent {
     const box = this.host.querySelector<HTMLElement>(`[data-lc-input="${CSS.escape(this.id + item.key)}"]`);
     if (!box) return false;
     box.scrollIntoView?.({ block: 'nearest' });
-    if (this.inline() && isInlineType(item.field) && !this.readOnly(item.field) && this.editing() !== item.key) {
+    if (this.inline() && isInlineType(item.field) && !this.readOnly(item.field) && !this.isOpen(item)) {
       this.edit(item);
       return true;
     }
@@ -480,7 +668,7 @@ export class FormComponent {
     const server = this.serverErrors()[item.key];
     if (server) return { error: server, warning: null };
     const check = this.check(item);
-    const after = this.submitted() || (this.tried() && this.editing() === item.key);
+    const after = this.submitted() || !!this.editors()[item.key]?.tried;
     return after || check.pending || check.remote ? check : NO_PROBLEM;
   }
 
@@ -502,9 +690,10 @@ export class FormComponent {
    * path is placed only when it ends exactly on a visible field (`/email`), on a data field kept in `into`
    * (`/custom/customer`) or on a cell of a row that exists (`/lines/0/code`); any other path, deeper or unknown, is
    * left to the default message. With `errorPath` the values of the form sit below that path in the body (`/order`):
-   * only the paths below it are read, without it.
+   * only the paths below it are read, without it. The errors already shown go away, except when `keep` says that other
+   * fields are being saved on their own.
    */
-  private placeServerErrors(errors: readonly FieldError[]): number {
+  private placeServerErrors(errors: readonly FieldError[], keep = false): number {
     const fields: Record<string, string> = {};
     const cells: Record<string, Record<string, string>> = {};
     const into = this.node().fieldsFrom?.into;
@@ -527,8 +716,8 @@ export class FormComponent {
       }
       placed++;
     }
-    this.serverErrors.set(fields);
-    this.cellErrors.set(cells);
+    this.serverErrors.update((shown) => (keep ? { ...shown, ...fields } : fields));
+    this.cellErrors.update((shown) => (keep ? { ...shown, ...cells } : cells));
     return placed;
   }
 
@@ -543,16 +732,29 @@ export class FormComponent {
     return inlineText(item.field, value, this.i18n.intlLocale(), labels, item.optionLabels);
   }
 
-  /** Opens the editor of a field (closing, unchanged, the one already open) and moves the focus into it. */
+  /**
+   * Opens the editor of a field and moves the focus into it. The one already open closes, unchanged; with `drafts` only
+   * if it holds nothing to save.
+   */
   protected edit(item: FormItem, event?: Event): void {
     event?.preventDefault();
-    if (this.busy()) return;
-    const open = this.items().find((i) => i.key === this.editing());
-    if (open) this.restore(open);
-    this.before = this.valueOf(item);
-    this.tried.set(false);
-    this.editing.set(item.key);
+    if (this.isBlocked(item)) return;
+    for (const { item: other } of Object.values(this.editors())) {
+      if (!this.drafts() || (!this.saving().has(other.key) && !this.hasDraft(other))) this.restore(other);
+    }
+    this.open(item);
     this.focusAfterRender(this.id + item.key);
+  }
+
+  private open(item: FormItem): void {
+    const value = this.valueOf(item);
+    const index = this.items().findIndex((i) => i.key === item.key);
+    this.editors.update((all) => ({ ...all, [item.key]: { item, index, base: value, saved: value, tried: false } }));
+  }
+
+  private close(item: FormItem): void {
+    this.unreported.delete(item.key);
+    this.editors.update(({ [item.key]: _, ...rest }) => rest);
   }
 
   /** Keys of an open editor: Escape cancels; Enter confirms a single-line field, Ctrl+Enter (or ⌘+Enter) a multi-line one. */
@@ -583,9 +785,20 @@ export class FormComponent {
    * it loses the focus, and must not overwrite the value put back.
    */
   protected changed(item: FormItem, value: unknown): void {
-    if (this.editing() !== item.key) return;
+    if (!this.isOpen(item)) return;
+    // With `drafts` the form knows a text at every key, so that a reload keeps it: its steps wait for the end of the change.
+    if (this.drafts() && item.field.onChange && TYPED.has(item.field.type)) {
+      this.set(item, value);
+      this.unreported.add(item.key);
+      return;
+    }
     void this.typed(item, value);
     if (confirmsOnPick(item.field)) void this.save(item);
+  }
+
+  /** The end of a change of text with `drafts`: the `onChange` steps of the field, once. */
+  protected reportChange(item: FormItem): void {
+    if (this.unreported.delete(item.key)) void this.typed(item, this.valueOf(item));
   }
 
   /**
@@ -593,60 +806,71 @@ export class FormComponent {
    * back if the checks or the steps fail.
    */
   protected async toggle(item: FormItem, value: unknown): Promise<void> {
-    if (this.busy()) return;
-    const open = this.items().find((i) => i.key === this.editing());
-    if (open) this.restore(open);
-    this.before = this.valueOf(item);
-    this.editing.set(item.key);
+    if (this.isBlocked(item)) return;
+    if (!this.drafts()) for (const { item: other } of Object.values(this.editors())) this.restore(other);
+    this.open(item);
     await this.typed(item, value);
     await this.save(item);
-    if (this.editing() === item.key) this.restore(item);
+    if (this.isOpen(item)) this.restore(item);
   }
 
   protected cancel(item: FormItem): void {
-    if (this.busy()) return;
+    if (this.isBlocked(item)) return;
     this.restore(item);
     this.focusAfterRender(this.id + item.key + '-view');
   }
 
-  /** Puts back the value the field had when it was opened and closes its editor. */
+  /** Closes the editor of a field with its saved value: the one it had when it was opened or, with `drafts`, the one of now. */
   private restore(item: FormItem): void {
-    this.values.update((current) => withItemValue(current, item, this.node().fieldsFrom?.into, this.before));
+    this.values.update((current) => withItemValue(current, item, this.node().fieldsFrom?.into, this.savedValue(item)));
     if (item.key in this.serverErrors()) this.serverErrors.update(({ [item.key]: _, ...rest }) => rest);
-    this.tried.set(false);
-    this.editing.set(null);
+    this.close(item);
   }
 
   /** Confirms an inline field: its checks, then `onSave` with `field` and `value`; the editor closes if they succeed. */
   protected async save(item: FormItem): Promise<void> {
-    if (this.busy() || this.editing() !== item.key) return;
+    if (this.isBlocked(item) || !this.isOpen(item) || this.toChoose(item) || this.isLost(item)) return;
+    this.reportChange(item);
+    const drafts = this.drafts();
     const into = this.node().fieldsFrom?.into;
-    this.tried.set(true);
-    this.serverErrors.set({});
+    this.editors.update((all) => ({ ...all, [item.key]: { ...all[item.key], tried: true } }));
+    this.serverErrors.update(({ [item.key]: _, ...rest }) => (drafts ? rest : {}));
     this.values.update((values) => {
       const value = itemValue(values, item, into);
       return value === undefined ? values : withItemValue(values, item, into, emptyAsNull(item.field, transformValue(item.field, value)));
     });
-    this.busy.set(true);
+    this.block(item, true);
     try {
       let check = this.check(item);
       for (let round = 0; round < 3 && check.pending; round++) {
         await this.remote().settle();
         check = this.check(item);
       }
-      if (check.error !== null || check.pending) return;
+      // A reload during the remote checks may have changed the saved value, or brought another record.
+      if (check.error !== null || check.pending || !this.isOpen(item) || this.toChoose(item)) return;
       const value = this.valueOf(item);
       const steps = this.node().onSave;
-      if (steps?.length && !sameValue(value, this.before)) {
-        const ok = await runSteps(this.runtime(), steps, { ...this.fieldScope(), field: item.key, value }, this.stepOptions);
-        if (!ok) return;
+      if (steps?.length && this.hasDraft(item)) {
+        const options: StepOptions = drafts ? { ...this.stepOptions, onFieldErrors: (errors) => this.placeServerErrors(errors, true) } : this.stepOptions;
+        const ok = await runSteps(this.runtime(), steps, { ...this.fieldScope(), field: item.key, value }, options);
+        if (!this.isOpen(item)) return;
+        // After a refused save, a reload may have brought the very same value: there is nothing left to save.
+        if (!ok && !(drafts && !this.hasDraft(item))) return;
       }
-      this.tried.set(false);
-      this.editing.set(null);
-      this.focusAfterRender(this.id + item.key + '-view');
+      // The user may be typing in another field by now: the focus comes back only if it was here.
+      const back = !drafts || this.hasFocus(item) || this.host.ownerDocument.activeElement === this.host.ownerDocument.body;
+      // A reload during the save has the last word on the value: the service may have written it in its own way.
+      if (this.toChoose(item)) this.restore(item);
+      else this.close(item);
+      if (back) this.focusAfterRender(this.id + item.key + '-view');
     } finally {
-      this.busy.set(false);
+      this.block(item, false);
     }
+  }
+
+  /** The focus is in the field: its editor, its buttons, its notice. */
+  private hasFocus(item: FormItem): boolean {
+    return !!this.host.ownerDocument.activeElement?.closest(`[data-lc-input="${CSS.escape(this.id + item.key)}"]`);
   }
 
   private focusAfterRender(id: string): void {
@@ -663,7 +887,7 @@ export class FormComponent {
    * once, through `onSave`); `onClick` runs its steps.
    */
   protected async runFieldAction(item: FormItem, action: FieldActionDefinition): Promise<void> {
-    if (this.busy()) return;
+    if (this.isBlocked(item)) return;
     const scope = this.fieldActionScope(item);
     if (!action.onClick) {
       const value = this.runtime().resolveValue(action.value, scope);
@@ -671,16 +895,16 @@ export class FormComponent {
       else await this.typed(item, value);
       return;
     }
-    this.busy.set(true);
+    this.block(item, true);
     try {
       await runSteps(this.runtime(), action.onClick, scope, this.stepOptions);
     } finally {
-      this.busy.set(false);
+      this.block(item, false);
     }
   }
 
   protected async run(action: ActionDefinition): Promise<void> {
-    if (this.busy() || this.fieldsLoading()) return;
+    if (this.busy() || this.saving().size || this.fieldsLoading()) return;
     this.submitted.set(true);
     this.serverErrors.set({});
     this.cellErrors.set({});

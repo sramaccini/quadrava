@@ -539,6 +539,8 @@ export interface FormNode extends NodeBase {
   actions?: ActionDefinition[];
   /** `form` (the default): the inputs always open; `inline`: values as text, one field at a time opened by a click. */
   edit?: 'form' | 'inline';
+  /** With `edit: inline`: the unsaved text of a field stays when another field opens and when the source is read again. */
+  drafts?: boolean;
   /** With `edit: inline`: steps when a field is confirmed (`field` the name, `value` the new value). */
   onSave?: Step[];
   /** Columns of the field grid (1 if absent). */

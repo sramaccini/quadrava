@@ -14,6 +14,10 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ### Added
 
+- `drafts` on a `form` with `edit: "inline"`: the text not saved yet is kept when another field opens and when the source
+  is read again; more fields stay open, each with its own ✓ and ✕, and a save blocks only its own field. When the saved
+  value has changed under a text, a notice shows it with «Keep mine» and «Use theirs», and the field cannot be saved until
+  one is chosen. Off by default.
 - `sticky` on a child of `grid`: it stays in view near the top of the window while the page scrolls, with its own scroll
   when it is taller than the window; `stickyHeader` beside it keeps the first component of a `section` or of a `box` in a
   column at the top of the panel. Both are off by default, in the single column (below 600 px) and on paper.

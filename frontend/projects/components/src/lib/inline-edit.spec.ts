@@ -313,4 +313,232 @@ describe('inline editing in the form', () => {
       expect(h.reports).toEqual([]);
     });
   });
+
+  describe('drafts', () => {
+    type Issue = Record<string, unknown>;
+    const draftForm = { ...form, id: 'content', drafts: true, fields: [...form.fields!, { name: 'done', type: 'checkbox', label: 'Done' }] } as NodeDefinition;
+    const reload: NodeDefinition = { type: 'button', label: 'Reload', onClick: [{ refresh: 'issue' }] };
+
+    /** A form on an issue that the test can change «as another user», and a button that reads it again. */
+    const openDraft = async (options: { node?: NodeDefinition; more?: NodeDefinition[]; url?: string; patch?: (body: Issue) => unknown } = {}): Promise<{ h: ScreenHarness; saved: Issue; again: () => Promise<void> }> => {
+      const saved: Issue = { summary: 'Broken login', description: null, key: 'ODT-1', done: false };
+      const h = await renderScreen({
+        components: [options.node ?? draftForm, reload, ...(options.more ?? [])],
+        dataSources: { ...dataSources, issue: { ...dataSources.issue, url: options.url ?? '/api/issue' } },
+        respond: (r) => {
+          if (r.method === 'GET') return { ...saved };
+          if (options.patch) return options.patch(r.body as Issue);
+          Object.assign(saved, r.body);
+          return {};
+        },
+      });
+      await h.until(() => view(h, 'Summary') !== null, 'values');
+      return { h, saved, again: async () => (press(h, 'Reload'), h.settle()) };
+    };
+    const press = (h: ScreenHarness, name: string): void => [...h.el.querySelectorAll<HTMLButtonElement>('button')].find((b) => plain(b.textContent) === name)!.click();
+    const box = (h: ScreenHarness, label: string): HTMLInputElement | HTMLTextAreaElement => item(h, label).querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')!;
+    const write = async (h: ScreenHarness, label: string, text: string): Promise<void> => {
+      view(h, label)!.click();
+      await h.settle();
+      type(box(h, label), text);
+      await h.settle();
+    };
+    const notice = (h: ScreenHarness, label: string): HTMLElement | null => item(h, label).querySelector<HTMLElement>('.draft-notice');
+
+    it('a changed field stays open when another opens, an unchanged one closes; each saves only itself', async () => {
+      const { h } = await openDraft();
+      await write(h, 'Summary', 'Half typed');
+      await write(h, 'Description', 'Steps');
+      expect(box(h, 'Summary').value).toBe('Half typed');
+      button(h, 'Description', 'Save').click();
+      await h.until(() => view(h, 'Description') !== null, 'description saved');
+      expect(patches(h)).toEqual([{ description: 'Steps' }]);
+      expect(box(h, 'Summary').value).toBe('Half typed');
+      button(h, 'Summary', 'Cancel').click();
+      await h.settle();
+      view(h, 'Summary')!.click();
+      await h.settle();
+      view(h, 'Description')!.click();
+      await h.settle();
+      expect(plain(view(h, 'Summary')?.textContent)).toBe('Broken login');
+      expect(h.reports).toEqual([]);
+    });
+
+    it('a reload updates the fields without unsaved text and leaves the others as they are', async () => {
+      const { h, saved, again } = await openDraft();
+      await write(h, 'Summary', 'Half typed');
+      saved['description'] = 'Written by someone else';
+      await again();
+      expect(plain(view(h, 'Description')?.textContent)).toBe('Written by someone else');
+      expect(box(h, 'Summary').value).toBe('Half typed');
+      expect(notice(h, 'Summary')).toBeNull();
+      // Open and not changed: it follows the saved value.
+      view(h, 'Description')!.click();
+      await h.settle();
+      saved['description'] = 'Written again';
+      await again();
+      expect(box(h, 'Description').value).toBe('Written again');
+      expect(notice(h, 'Description')).toBeNull();
+    });
+
+    it('a saved value changed under the text asks which one stays, and blocks the save until then', async () => {
+      const { h, saved, again } = await openDraft();
+      await write(h, 'Summary', 'Mine');
+      saved['summary'] = '<b>Theirs</b>';
+      await again();
+      expect(notice(h, 'Summary')!.querySelector('[role=alert]')!.textContent).toContain('<b>Theirs</b>');
+      expect(notice(h, 'Summary')!.querySelector('b')).toBeNull();
+      expect(button(h, 'Summary', 'Confirm').disabled).toBe(true);
+      key(box(h, 'Summary'), 'Enter');
+      await h.settle();
+      expect(patches(h)).toEqual([]);
+
+      button(h, 'Summary', 'Keep mine').click();
+      await h.until(() => document.activeElement === box(h, 'Summary'), 'focus back in the text');
+      expect(notice(h, 'Summary')).toBeNull();
+      expect(box(h, 'Summary').value).toBe('Mine');
+      await again();
+      expect(notice(h, 'Summary')).toBeNull();
+      button(h, 'Summary', 'Confirm').click();
+      await h.until(() => plain(view(h, 'Summary')?.textContent) === 'Mine', 'saved over theirs');
+      expect(patches(h)).toEqual([{ summary: 'Mine' }]);
+    });
+
+    it('«Use theirs», ✕ and Escape close the editor with the value saved now', async () => {
+      const { h, saved, again } = await openDraft();
+      const closers: (() => void)[] = [() => button(h, 'Summary', 'Use theirs').click(), () => button(h, 'Summary', 'Cancel').click(), () => key(box(h, 'Summary'), 'Escape')];
+      for (const [i, close] of closers.entries()) {
+        await write(h, 'Summary', 'Mine');
+        saved['summary'] = `Theirs ${i}`;
+        await again();
+        close();
+        await h.until(() => view(h, 'Summary') !== null, 'closed');
+        expect(plain(view(h, 'Summary')!.textContent)).toBe(`Theirs ${i}`);
+        expect(document.activeElement).toBe(view(h, 'Summary'));
+      }
+      expect(patches(h)).toEqual([]);
+    });
+
+    it('a saved value equal to the text closes the editor, with no notice', async () => {
+      const { h, saved, again } = await openDraft();
+      await write(h, 'Summary', 'Same idea');
+      saved['summary'] = 'Same idea';
+      await again();
+      expect(plain(view(h, 'Summary')?.textContent)).toBe('Same idea');
+      expect(notice(h, 'Summary')).toBeNull();
+    });
+
+    it('a refused save that reads the source again keeps the text and shows the notice', async () => {
+      let refused = true;
+      const node = { ...draftForm, onSave: [{ call: 'patch', onError: [{ refresh: 'issue' }] }] } as NodeDefinition;
+      const { h, saved } = await openDraft({
+        node,
+        patch: () => {
+          if (refused) throw Object.assign(new Error('409'), { status: 409 });
+          return {};
+        },
+      });
+      await write(h, 'Description', 'Other text');
+      await write(h, 'Summary', 'Mine');
+      saved['summary'] = 'Theirs';
+      key(box(h, 'Summary'), 'Enter');
+      await h.until(() => notice(h, 'Summary') !== null, 'notice');
+      expect(box(h, 'Summary').value).toBe('Mine');
+      expect(box(h, 'Description').value).toBe('Other text');
+      refused = false;
+      button(h, 'Summary', 'Keep mine').click();
+      await h.settle();
+      key(box(h, 'Summary'), 'Enter');
+      await h.until(() => view(h, 'Summary') !== null, 'saved');
+      expect(patches(h).length).toBe(2);
+    });
+
+    it('a save in progress blocks only its field, and does not take the focus from the one being written', async () => {
+      let answer: () => void = () => undefined;
+      const { h } = await openDraft({ patch: () => new Promise((resolve) => (answer = () => resolve({}))) });
+      await write(h, 'Summary', 'Slow');
+      button(h, 'Summary', 'Confirm').click();
+      await h.until(() => patches(h).length === 1 && box(h, 'Summary').readOnly, 'sent, its field blocked');
+      await write(h, 'Description', 'Meanwhile');
+      box(h, 'Description').focus();
+      expect(box(h, 'Description').readOnly).toBe(false);
+      answer();
+      await h.until(() => plain(view(h, 'Summary')?.textContent) === 'Slow', 'saved');
+      expect(document.activeElement).toBe(box(h, 'Description'));
+      expect(box(h, 'Description').value).toBe('Meanwhile');
+    });
+
+    it('a checkbox and the set and focus steps leave the unsaved text alone', async () => {
+      const more: NodeDefinition[] = [
+        { type: 'button', label: 'Write', onClick: [{ set: { form: 'content', path: 'form.description', value: 'From a step' } }] } as NodeDefinition,
+        { type: 'button', label: 'Go', onClick: [{ focus: { component: 'content', field: 'description' } }] } as NodeDefinition,
+      ];
+      const { h } = await openDraft({ more });
+      await write(h, 'Summary', 'Mine');
+      h.el.querySelector<HTMLInputElement>('[nz-checkbox] input')!.click();
+      await h.until(() => patches(h).length === 1, 'checkbox saved');
+      expect(box(h, 'Summary').value).toBe('Mine');
+      press(h, 'Go');
+      await h.settle();
+      expect(box(h, 'Summary').value).toBe('Mine');
+      press(h, 'Write');
+      await h.settle();
+      expect(box(h, 'Summary').value).toBe('Mine');
+      expect(box(h, 'Description').value).toBe('From a step');
+      expect(patches(h)).toEqual([{ done: true }]);
+    });
+
+    it('a field that becomes read-only keeps its unsaved text, which can only be discarded', async () => {
+      const node = { ...draftForm, fields: [{ name: 'summary', type: 'text', label: 'Summary', readOnlyIf: '{{ form.done == true }}' }, { name: 'done', type: 'checkbox', label: 'Done' }, { name: 'description', type: 'textarea', label: 'Description', visibleIf: '{{ form.done != true }}' }] } as NodeDefinition;
+      const { h, saved, again } = await openDraft({ node });
+      await write(h, 'Summary', 'Mine');
+      await write(h, 'Description', 'Also mine');
+      saved['done'] = true;
+      await again();
+      for (const [label, text] of [['Summary', 'Mine'], ['Description', 'Also mine']]) {
+        expect(box(h, label)).toBeNull();
+        expect(plain(notice(h, label)!.querySelector('.draft-value')!.textContent)).toBe(text);
+        expect([...notice(h, label)!.querySelectorAll('button')].map((b) => plain(b.textContent))).toEqual(['Discard my text']);
+        button(h, label, 'Discard my text').click();
+        await h.settle();
+      }
+      expect(plain(view(h, 'Summary')?.textContent)).toBe('Broken login');
+      expect(item(h, 'Description')).toBeUndefined();
+      expect(patches(h)).toEqual([]);
+      expect(h.reports).toEqual([]);
+    });
+
+    it('a value that locks its own field can still be saved', async () => {
+      const node = { ...draftForm, fields: [{ name: 'summary', type: 'text', label: 'Summary', readOnlyIf: "{{ form.summary == 'Closed' }}" }] } as NodeDefinition;
+      const { h } = await openDraft({ node });
+      await write(h, 'Summary', 'Closed');
+      expect(notice(h, 'Summary')).toBeNull();
+      button(h, 'Summary', 'Confirm').click();
+      await h.until(() => patches(h).length === 1, 'saved');
+    });
+
+    it('the answer to another request is another record: the text does not move to it', async () => {
+      const next: NodeDefinition = { type: 'button', label: 'Next', onClick: [{ set: { path: 'state.id', value: '2' } }, { refresh: 'issue' }] } as NodeDefinition;
+      const { h, saved } = await openDraft({ url: "/api/issues/{{ has(state.id) ? 'b' : 'a' }}", more: [next] });
+      expect(plain(view(h, 'Summary')?.textContent)).toBe('Broken login');
+      await write(h, 'Description', 'For the first');
+      saved['summary'] = 'Second issue';
+      press(h, 'Next');
+      await h.until(() => plain(view(h, 'Summary')?.textContent) === 'Second issue', 'second record');
+      expect(view(h, 'Description')).not.toBeNull();
+      expect(plain(view(h, 'Description')!.textContent)).toBe('Add a description…');
+    });
+
+    it('onChange sees the text once, when it is finished, and a reload before then keeps it', async () => {
+      const node = { ...draftForm, fields: [{ name: 'summary', type: 'text', label: 'Summary', onChange: [{ toast: '{{ value }}' }] }] } as NodeDefinition;
+      const { h, again } = await openDraft({ node });
+      await write(h, 'Summary', 'Not finished');
+      await again();
+      expect(box(h, 'Summary').value).toBe('Not finished');
+      expect(h.toasts).toEqual([]);
+      box(h, 'Summary').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await h.until(() => h.toasts.length > 0, 'onChange');
+      expect(h.toasts).toEqual(['Not finished']);
+    });
+  });
 });

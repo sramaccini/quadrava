@@ -127,6 +127,8 @@ export class ScreenRuntime {
 
   private readonly effects: EffectRef[] = [];
   private readonly sequence = new Map<string, number>();
+  /** The request of the data each data source holds now. */
+  private readonly loaded = new Map<string, string>();
   /** Reads in progress of every data source, to cancel when a newer one starts. */
   private readonly inflight = new Map<string, AbortController>();
   /** Identical service reads (`query`) in progress: whoever arrives later waits for the same response. */
@@ -648,6 +650,14 @@ export class ScreenRuntime {
   }
 
   /**
+   * What the data of a data source was asked with (address and parameters), null before the first answer: two answers with
+   * the same key are the same record read again, with a different one they are another record.
+   */
+  loadedRequest(name: string): string | null {
+    return this.loaded.get(name) ?? null;
+  }
+
+  /**
    * Runs a data source with the given arguments (variables available to `url` and `params`). With `file` the request
    * becomes multipart: the file travels as a file and not in the JSON body. `trace`: the span of the action it starts from.
    */
@@ -913,7 +923,10 @@ export class ScreenRuntime {
     try {
       const data = await this.deps.data.request(request, { signal: controller?.signal, source: name, trace, baggage: this.baggage(trace), ...(onProgress ? { onProgress } : {}) });
       // An older response must not overwrite a newer one.
-      if (this.sequence.get(name) === seq) this.setSource(name, { status: 'ready', data });
+      if (this.sequence.get(name) === seq) {
+        this.loaded.set(name, JSON.stringify([request.method, request.url, request.query, request.body]));
+        this.setSource(name, { status: 'ready', data });
+      }
       return { ok: true, data };
     } catch (e) {
       // Cancelled because outdated: not an error to report or to show.

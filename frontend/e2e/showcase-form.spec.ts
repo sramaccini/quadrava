@@ -66,6 +66,30 @@ test.describe('Showcase: forms', () => {
     await expect(summary).toHaveText('Login fails with SSO');
     await expect(summary).toBeFocused();
   });
+  test('inline form with drafts: a change by another user asks which text stays, the other open field is untouched', async ({ page }) => {
+    await page.goto('/showcase/showcase-form');
+    const form = page.locator('[data-node-id="inline-form"]');
+    await form.getByRole('button', { name: /Summary/ }).click();
+    const summary = form.getByRole('textbox', { name: 'Summary' });
+    await summary.fill('Login fails with SSO');
+    await form.getByRole('button', { name: /^Description/ }).click();
+    const description = form.getByRole('textbox', { name: 'Description' });
+    await description.click();
+    await page.keyboard.type('Steps to reproduce');
+    await expect(summary).toHaveValue('Login fails with SSO');
+
+    await page.getByRole('button', { name: 'Change the summary as another user' }).click();
+    await expect(form.getByRole('alert')).toContainText('seen by two customers');
+    await expect(form.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+    await expect(description).toHaveText('Steps to reproduce');
+
+    await form.getByRole('button', { name: 'Keep mine' }).click();
+    await expect(summary).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(form.getByRole('button', { name: /Summary/ })).toHaveText('Login fails with SSO');
+    await expect(description).toHaveText('Steps to reproduce');
+  });
+
   test('copy link from a button and copy key from a menu item write to the clipboard', async ({ page, context, browserName }) => {
     // Only Chromium lets a test grant the clipboard permissions.
     test.skip(browserName !== 'chromium', 'clipboard permissions');
