@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { I18n, NodeHostComponent, type ScreenRuntime, type Scope } from 'core';
 import type { BorderNode, BorderRegion, BoxNode, GridNode, LayoutGap, NodeDefinition } from 'schema';
+import { StickyPanelDirective } from './sticky-panel';
 
 /**
  * Layout containers: they draw only the arrangement of the children (no border or background, which stay with the section;
@@ -62,10 +63,14 @@ export class BoxComponent {
   protected readonly justify = computed(() => JUSTIFY[this.node().justify ?? 'start']);
 }
 
-/** Grid: `columns` equal columns, children take `span` of them; below 600px a single column. */
+/**
+ * Grid: `columns` equal columns, children take `span` of them; below 600px a single column. A child with `sticky` stays
+ * in view while the page scrolls, with its own scroll when it is taller than the window, and its first component stays at
+ * its top with `stickyHeader`; in the single column and on paper it is a child like the others.
+ */
 @Component({
   selector: 'lc-grid',
-  imports: [NodeHostComponent],
+  imports: [NodeHostComponent, StickyPanelDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; container-type: inline-size; }
@@ -75,12 +80,37 @@ export class BoxComponent {
       .grid { grid-template-columns: minmax(0, 1fr); }
       .grid > lc-node { grid-column: auto; }
     }
+    @media screen {
+      @container (min-width: 600.02px) {
+        /* The cells stretch to the height of the row: a sticky one keeps its own, or it would have no room to move. The
+           space at the sides is for what sticks out of the content (the read view of the inline fields, the focus). */
+        .grid > lc-node.lc-sticky {
+          position: sticky; top: var(--lc-gap, 12px); z-index: 1; align-self: start; box-sizing: border-box;
+          max-height: calc(100vh - 2 * var(--lc-gap, 12px)); overflow-y: auto; scrollbar-width: thin; margin-inline: -8px; padding-inline: 8px;
+        }
+        .grid > lc-node.lc-sticky:focus-visible { outline: 2px solid var(--lc-color-primary, #1f5fbf); outline-offset: -2px; }
+        /* The fixed first component covers what scrolls under it, across the whole panel. */
+        .grid > lc-node.lc-sticky.with-header ::ng-deep > lc-box > .box > lc-node:first-child,
+        .grid > lc-node.lc-sticky.with-header ::ng-deep > lc-section > nz-card > .ant-card-body > .body > lc-node:first-child {
+          position: sticky; top: 0; z-index: 3; padding-block: 8px; margin-top: -8px; margin-bottom: -8px;
+          background: var(--lc-panel-background, var(--lc-color-background));
+        }
+        .grid > lc-node.lc-sticky.with-header ::ng-deep > lc-box > .box > lc-node:first-child { margin-inline: -8px; padding-inline: 8px; }
+        .grid > lc-node.lc-sticky.with-header ::ng-deep > lc-section > nz-card > .ant-card-body > .body > lc-node:first-child {
+          margin-inline: calc(-1 * var(--lc-section-padding, 24px)); padding-inline: var(--lc-section-padding, 24px);
+        }
+      }
+    }
     ${GAP_STYLES}
   `,
   template: `
     <div class="grid" [class]="gapClass()" [style.--lc-grid-columns]="columns()">
       @for (child of node().components; track $index) {
-        <lc-node [style.--lc-span]="span(child)" [node]="child" [runtime]="runtime()" [scope]="scope()" />
+        @if (child.sticky) {
+          <lc-node [lcStickyPanel]="!!child.stickyHeader" [style.--lc-span]="span(child)" [node]="child" [runtime]="runtime()" [scope]="scope()" />
+        } @else {
+          <lc-node [style.--lc-span]="span(child)" [node]="child" [runtime]="runtime()" [scope]="scope()" />
+        }
       }
     </div>
   `,

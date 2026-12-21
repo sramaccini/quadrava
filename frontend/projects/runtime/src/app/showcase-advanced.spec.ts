@@ -385,7 +385,7 @@ describe('Showcase: advanced components', () => {
       expect(radios.map((r) => plainText(r.textContent))).toEqual(['Draft', 'Sent', 'Paid']);
       (radios[2].querySelector('input') as HTMLInputElement).click();
       await until(() => cells(el, 0, 2).length > 0 && cells(el, 0, 2).every((c) => c === 'Paid'), 'paid only');
-      expect([...el.querySelectorAll<HTMLElement>('main lc-grid .grid > lc-node')].map((n) => n.style.getPropertyValue('--lc-span'))).toEqual(['2', '1', '3']);
+      expect([...el.querySelectorAll<HTMLElement>('main [data-node-id="grid"] .grid > lc-node')].map((n) => n.style.getPropertyValue('--lc-span'))).toEqual(['2', '1', '3']);
       expect((el.querySelector('[data-node-id="section-two-thirds"]') as HTMLElement).style.flex).toBe('2 1 0px');
     });
   });

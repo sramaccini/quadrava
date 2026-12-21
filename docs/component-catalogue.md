@@ -600,6 +600,17 @@ Three containers that decide only **where** their children go (no frame or backg
 ```
 
 **Grid** (`grid`): `columns` equal columns (2 if missing, up to 12); children take `span` of them (never more than the columns). Below 600 px of container width it becomes a single column.
+- `sticky: true` on a child keeps it in view while the page scrolls: it stops near the top of the window (a `--lc-gap` away) and, when it is taller than the window, has its own scroll, which the keyboard reaches. For a panel of commands and fields next to a long column.
+- `stickyHeader: true` beside it, on a `section` or a `box` in a column, also keeps the first component of the panel at its top (a status button, a row of icons) while the rest scrolls under it.
+- Both are off in the single column and on paper, where the panel is printed whole. They need room to move: the panel must be shorter than the other cells of its row, and an ancestor with its own scroll or `tabs` holds it.
+
+```json
+{ "type": "grid", "columns": 12, "components": [
+  { "type": "box", "direction": "column", "span": 8, "components": [ ... ] },
+  { "type": "section", "span": 4, "sticky": true, "stickyHeader": true, "components": [
+    { "type": "box", "justify": "between", "components": [ { "type": "menuButton", ... }, { "type": "button", ... } ] },
+    { "type": "form", ... } ] } ] }
+```
 
 **Border** (`border`): every child declares its `region`: `north` and `south` across the full width, `west` and `east` on the sides (`westWidth`, `eastWidth` in px, 240 if missing), `center` (the default) takes the rest. With `resizable: true` there are dividers between the centre and the sides, which can be dragged (touch included) or moved with the arrow keys (16 px, 64 px with Shift; Home and End to the limits), between 120 and 600 px; they are accessible (`role="separator"` with the current value). Several children in the same region are stacked; an empty region takes no space. Below 768 px of width the regions stack: north, west, centre, east, south.
 

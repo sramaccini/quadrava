@@ -10,6 +10,15 @@
       "params": {
         "status": "{{ state.invoiceStatus }}"
       }
+    },
+    "customers": {
+      "type": "rest",
+      "method": "GET",
+      "url": "/api/customers",
+      "params": {
+        "q": "{{ search }}",
+        "id": "{{ lookupKey }}"
+      }
     }
   }
 }

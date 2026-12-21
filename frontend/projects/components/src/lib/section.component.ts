@@ -31,7 +31,7 @@ export interface SectionContext {
   styles: `
     /* Next to others in a box or in a grid, the card stretches to the height of the row. */
     :host { display: block; height: 100%; }
-    nz-card { height: 100%; }
+    nz-card { height: 100%; --lc-panel-background: var(--lc-color-surface); }
     /* Spacing from the theme (layout.section), in place of the fixed measures of the card. */
     nz-card ::ng-deep > .ant-card-head { min-height: var(--lc-section-title-height, 56px); padding-inline: var(--lc-section-padding, 24px); }
     /* The title and the tools set the height of the row with their space above and below: 16px at the default 56. */

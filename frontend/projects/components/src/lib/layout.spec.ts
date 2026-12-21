@@ -43,6 +43,17 @@ describe('layout containers', () => {
     expect(['a', 'b', 'c'].map((id) => host(h.el, id).style.getPropertyValue('--lc-span'))).toEqual(['2', '1', '3']);
   });
 
+  it('grid: a child with sticky stays in view, with its first component fixed only with stickyHeader', async () => {
+    const h = await renderScreen({
+      components: [{ type: 'grid', components: [text('main'), text('side', { sticky: true, span: 2 }), text('panel', { sticky: true, stickyHeader: true }), text('header', { stickyHeader: true })] }],
+    });
+    const classes = (id: string): boolean[] => ['lc-sticky', 'with-header'].map((name) => host(h.el, id).classList.contains(name));
+    expect([classes('main'), classes('side'), classes('panel'), classes('header')]).toEqual([[false, false], [true, false], [true, true], [false, false]]);
+    expect(host(h.el, 'side').style.getPropertyValue('--lc-span')).toBe('2');
+    // Nothing to scroll: the keyboard does not stop on the panel.
+    expect(host(h.el, 'side').hasAttribute('tabindex')).toBe(false);
+  });
+
   it('grid without columns: two columns', async () => {
     const two = await renderScreen({ components: [{ type: 'grid', components: [text('x')] }] });
     expect((two.el.querySelector('lc-grid .grid') as HTMLElement).style.getPropertyValue('--lc-grid-columns')).toBe('2');

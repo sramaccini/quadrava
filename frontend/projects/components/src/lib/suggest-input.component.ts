@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { I18n, type ScreenRuntime, type Scope } from 'core';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { FloatingListDirective } from './sticky-panel';
 import { insertSuggestion, suggestionsOf, wordAt, type Suggestion, type SuggestSpec } from './suggest';
 
 /** Wait before asking: keystrokes close together become a single request. */
@@ -17,7 +18,7 @@ const DEBOUNCE_MS = 300;
  */
 @Component({
   selector: 'lc-suggest-input',
-  imports: [NzInputModule],
+  imports: [FloatingListDirective, NzInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; position: relative; }
@@ -79,7 +80,7 @@ const DEBOUNCE_MS = 300;
         (blur)="close()"
       />
     }
-    <ul class="list" role="listbox" [id]="inputId() + '-suggestions'" [attr.aria-label]="i18n.t('lc.suggestions')" [hidden]="!open()">
+    <ul class="list" role="listbox" [lcFloatingList]="open()" [id]="inputId() + '-suggestions'" [attr.aria-label]="i18n.t('lc.suggestions')" [hidden]="!open()">
       @for (s of suggestions(); track s.value; let i = $index) {
         <li role="option" [id]="inputId() + '-suggestion-' + i" [class.active]="i === active()" [attr.aria-selected]="i === active()" (mousedown)="$event.preventDefault(); choose(i)">
           <span>{{ s.label }}</span>

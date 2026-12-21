@@ -4,6 +4,7 @@ import type { SearchNode } from 'schema';
 import { BusyComponent } from './busy.component';
 import { IconComponent } from './icon.component';
 import { nextId } from './shared';
+import { FloatingListDirective } from './sticky-panel';
 
 /** Wait before searching: keystrokes close together become a single request. */
 const DEBOUNCE_MS = 300;
@@ -36,7 +37,7 @@ export function searchResults(data: unknown, node: Pick<SearchNode, 'labelField'
  */
 @Component({
   selector: 'lc-search',
-  imports: [BusyComponent, IconComponent],
+  imports: [BusyComponent, FloatingListDirective, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; position: relative; max-width: 100%; }
@@ -49,7 +50,7 @@ export function searchResults(data: unknown, node: Pick<SearchNode, 'labelField'
     input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
     input::-webkit-search-cancel-button { display: none; }
     .panel {
-      position: absolute; z-index: 1050; left: 0; min-width: 100%; width: max-content; max-width: min(480px, 90vw); top: calc(100% + 4px);
+      position: absolute; z-index: 1050; left: 0; padding: 0; min-width: 100%; width: max-content; max-width: min(480px, 90vw); top: calc(100% + 4px);
       background: var(--lc-color-surface, #fff); color: var(--lc-color-on-surface, #1f2933); --lc-busy-min-height: 64px;
       border: 1px solid var(--lc-color-border, #d0d7de); border-radius: 6px; box-shadow: 0 6px 16px rgb(0 0 0 / 12%);
     }
@@ -85,7 +86,7 @@ export function searchResults(data: unknown, node: Pick<SearchNode, 'labelField'
       />
     </div>
     @if (open()) {
-      <div class="panel">
+      <div class="panel" [lcFloatingList]="true">
         <lc-busy [busy]="loading()" [empty]="!results().length">
           <ul role="listbox" [id]="id + '-results'" [attr.aria-label]="label()">
             @for (r of results(); track $index; let i = $index) {

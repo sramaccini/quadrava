@@ -411,6 +411,10 @@ interface NodeBase extends ConditionalProps {
   grow?: number;
   /** In a `grid`: columns taken. */
   span?: number;
+  /** In a `grid`: it stays in view while the page scrolls. */
+  sticky?: boolean;
+  /** With `sticky`: its first component stays at the top of the panel. */
+  stickyHeader?: boolean;
   /** In a `border`: region (center if absent). */
   region?: BorderRegion;
   /** Help text on mouse hover or with the focus (text only, it can contain `{{ }}`). */

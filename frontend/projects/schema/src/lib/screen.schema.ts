@@ -1494,6 +1494,14 @@ export const SCREEN_SCHEMA: Record<string, unknown> = {
           "maximum": 12,
           "description": "Inside a grid: columns taken (1 if absent, never more than those of the grid)."
         },
+        "sticky": {
+          "type": "boolean",
+          "description": "Inside a grid: the component stays in view near the top of the window while the page scrolls, with its own scroll when it is taller than the window. It has no effect while the grid is a single column (below 600 px) and on paper. false if absent."
+        },
+        "stickyHeader": {
+          "type": "boolean",
+          "description": "With sticky, on a section or a box in a column: its first component stays at the top of the panel while the rest scrolls under it. false if absent."
+        },
         "region": {
           "enum": [
             "north",

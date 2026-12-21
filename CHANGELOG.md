@@ -14,6 +14,9 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ### Added
 
+- `sticky` on a child of `grid`: it stays in view near the top of the window while the page scrolls, with its own scroll
+  when it is taller than the window; `stickyHeader` beside it keeps the first component of a `section` or of a `box` in a
+  column at the top of the panel. Both are off by default, in the single column (below 600 px) and on paper.
 - The CLI on npmjs as `@logicwarez/quadrava-cli`, installed with no token or `.npmrc` entry
   (`npx @logicwarez/quadrava-cli@0.42.0 validate`): 0.42.0 is there, and every release publishes it, with provenance,
   next to `@sramaccini/quadrava-cli` on GitHub Packages (ADR-20, amended).

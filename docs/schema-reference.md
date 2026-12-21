@@ -14,6 +14,8 @@
 | `tooltip` | text | Help text shown on mouse hover or with the focus. Text only (never HTML); it can contain {{ }}. |
 | `grow` | integer 0–12 | Inside a box: share of the free space the component takes compared with its siblings (0 or absent = only the space it needs). |
 | `span` | integer 1–12 | Inside a grid: columns taken (1 if absent, never more than those of the grid). |
+| `sticky` | yes/no | Inside a grid: the component stays in view near the top of the window while the page scrolls, with its own scroll when it is taller than the window. It has no effect while the grid is a single column (below 600 px) and on paper. false if absent. |
+| `stickyHeader` | yes/no | With sticky, on a section or a box in a column: its first component stays at the top of the panel while the rest scrolls under it. false if absent. |
 | `region` | `north`, `south`, `west`, `east`, `center` | Inside a border: the region of the component (center if absent). Several components in the same region are stacked. |
 
 ## Components

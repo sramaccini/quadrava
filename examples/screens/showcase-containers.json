@@ -7,6 +7,9 @@
   "dataSources": {
     "invoices": {
       "ref": "showcase-containers/invoices"
+    },
+    "customers": {
+      "ref": "showcase-containers/customers"
     }
   },
   "components": [
@@ -259,6 +262,253 @@
                   "text": "{{ t('showcase_containers.small_gap', 'small gap') }}"
                 }
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grid-sticky",
+      "type": "grid",
+      "columns": 12,
+      "components": [
+        {
+          "id": "sticky-main",
+          "type": "box",
+          "direction": "column",
+          "span": 8,
+          "components": [
+            {
+              "id": "sticky-note",
+              "type": "text",
+              "text": "{{ t('showcase_containers.sticky_hint', 'Scroll the page: the panel on the right stays in view, with its first row fixed and a scroll of its own.') }}"
+            },
+            {
+              "id": "sticky-text-1",
+              "type": "section",
+              "title": "{{ t('showcase_containers.sticky_part_1', 'Part 1') }}",
+              "components": [
+                {
+                  "id": "sticky-table-1",
+                  "type": "table",
+                  "source": "invoices",
+                  "columns": [
+                    {
+                      "field": "number",
+                      "label": "{{ t('common.number', 'Number') }}"
+                    },
+                    {
+                      "field": "customer",
+                      "label": "{{ t('common.customer', 'Customer') }}"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sticky-text-2",
+              "type": "section",
+              "title": "{{ t('showcase_containers.sticky_part_2', 'Part 2') }}",
+              "components": [
+                {
+                  "id": "sticky-table-2",
+                  "type": "table",
+                  "source": "invoices",
+                  "columns": [
+                    {
+                      "field": "number",
+                      "label": "{{ t('common.number', 'Number') }}"
+                    },
+                    {
+                      "field": "customer",
+                      "label": "{{ t('common.customer', 'Customer') }}"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sticky-text-3",
+              "type": "section",
+              "title": "{{ t('showcase_containers.sticky_part_3', 'Part 3') }}",
+              "components": [
+                {
+                  "id": "sticky-table-3",
+                  "type": "table",
+                  "source": "invoices",
+                  "columns": [
+                    {
+                      "field": "number",
+                      "label": "{{ t('common.number', 'Number') }}"
+                    },
+                    {
+                      "field": "customer",
+                      "label": "{{ t('common.customer', 'Customer') }}"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sticky-side",
+          "type": "section",
+          "span": 4,
+          "sticky": true,
+          "stickyHeader": true,
+          "components": [
+            {
+              "id": "sticky-head",
+              "type": "box",
+              "justify": "between",
+              "align": "center",
+              "components": [
+                {
+                  "id": "sticky-title",
+                  "type": "text",
+                  "style": "heading",
+                  "text": "{{ t('showcase_containers.sticky_panel', 'Fixed panel') }}"
+                },
+                {
+                  "id": "sticky-print",
+                  "type": "button",
+                  "label": "{{ t('showcase_containers.sticky_print', 'Print') }}",
+                  "onClick": [
+                    {
+                      "print": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sticky-status",
+              "type": "input",
+              "field": {
+                "name": "stickyStatus",
+                "type": "select",
+                "label": "{{ t('common.status', 'Status') }}",
+                "options": [
+                  "draft",
+                  "sent",
+                  "paid"
+                ],
+                "optionKey": "values.status"
+              }
+            },
+            {
+              "id": "sticky-owner",
+              "type": "input",
+              "field": {
+                "name": "stickyOwner",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_owner', 'Owner') }}"
+              }
+            },
+            {
+              "id": "sticky-team",
+              "type": "input",
+              "field": {
+                "name": "stickyTeam",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_team', 'Team') }}"
+              }
+            },
+            {
+              "id": "sticky-office",
+              "type": "input",
+              "field": {
+                "name": "stickyOffice",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_office', 'Office') }}"
+              }
+            },
+            {
+              "id": "sticky-reference",
+              "type": "input",
+              "field": {
+                "name": "stickyReference",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_reference', 'Reference') }}"
+              }
+            },
+            {
+              "id": "sticky-project",
+              "type": "input",
+              "field": {
+                "name": "stickyProject",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_project', 'Project') }}"
+              }
+            },
+            {
+              "id": "sticky-contract",
+              "type": "input",
+              "field": {
+                "name": "stickyContract",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_contract', 'Contract') }}"
+              }
+            },
+            {
+              "id": "sticky-centre",
+              "type": "input",
+              "field": {
+                "name": "stickyCentre",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_centre', 'Cost centre') }}"
+              }
+            },
+            {
+              "id": "sticky-category",
+              "type": "input",
+              "field": {
+                "name": "stickyCategory",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_category', 'Category') }}"
+              }
+            },
+            {
+              "id": "sticky-channel",
+              "type": "input",
+              "field": {
+                "name": "stickyChannel",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_channel', 'Channel') }}"
+              }
+            },
+            {
+              "id": "sticky-contact",
+              "type": "input",
+              "field": {
+                "name": "stickyContact",
+                "type": "text",
+                "suggest": {
+                  "source": "customers",
+                  "valueField": "name",
+                  "minChars": 1
+                },
+                "label": "{{ t('showcase_containers.sticky_contact', 'Contact') }}"
+              }
+            },
+            {
+              "id": "sticky-phone",
+              "type": "input",
+              "field": {
+                "name": "stickyPhone",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_phone', 'Telephone') }}"
+              }
+            },
+            {
+              "id": "sticky-note",
+              "type": "input",
+              "field": {
+                "name": "stickyNote",
+                "type": "text",
+                "label": "{{ t('showcase_containers.sticky_note', 'Notes') }}"
+              }
             }
           ]
         }
