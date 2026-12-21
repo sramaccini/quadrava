@@ -12,6 +12,8 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-21
+
 ### Added
 
 - `drafts` on a `form` with `edit: "inline"`: the text not saved yet is kept when another field opens and when the source
@@ -1006,7 +1008,8 @@ The first versioned release.
 - **Demo back end of the stack**: the event stream `/api/streams/tasks`, so that behind the BFF the live boards of the
   showcase follow the changes of other users.
 
-[Unreleased]: https://github.com/sramaccini/quadrava/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/sramaccini/quadrava/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/sramaccini/quadrava/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/sramaccini/quadrava/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/sramaccini/quadrava/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/sramaccini/quadrava/compare/v0.39.0...v0.40.0
