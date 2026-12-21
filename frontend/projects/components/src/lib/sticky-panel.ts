@@ -6,6 +6,12 @@ import { I18n } from 'core';
 const HEADER = ':scope > lc-box > .box > lc-node:first-child, :scope > lc-section > nz-card > .ant-card-body > .body > lc-node:first-child';
 
 /**
+ * Space left between the fixed component and the focused field, in pixels: its ring is seen whole, and Safari, which brings
+ * the text cursor into view and not the box around it, does not leave the top of the box covered.
+ */
+const FOCUS_ROOM = 12;
+
+/**
  * A child of a grid that stays in view while the page scrolls (`sticky`). The styles are in the grid; here is what CSS
  * cannot do: the panel can be reached and scrolled from the keyboard only while it has something to scroll, and the
  * focused field stops under the fixed first component, whose height is measured. As a `CdkScrollable`, the menus opened
@@ -20,7 +26,7 @@ const HEADER = ':scope > lc-box > .box > lc-node:first-child, :scope > lc-sectio
     '[attr.tabindex]': 'scrolls() ? 0 : null',
     '[attr.role]': "scrolls() ? 'region' : null",
     '[attr.aria-label]': "scrolls() ? i18n.t('lc.stickyPanel') : null",
-    '[style.scroll-padding-top.px]': 'headerHeight() || null',
+    '[style.scroll-padding-top.px]': 'covered() || null',
   },
 })
 export class StickyPanelDirective {
@@ -28,7 +34,8 @@ export class StickyPanelDirective {
   readonly lcStickyPanel = input(false);
   protected readonly i18n = inject(I18n);
   protected readonly scrolls = signal(false);
-  protected readonly headerHeight = signal(0);
+  /** Height at the top of the panel where a focused field must not stop. */
+  protected readonly covered = signal(0);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   constructor() {
@@ -59,7 +66,8 @@ export class StickyPanelDirective {
     // In a single column the panel has no scroll of its own: its content is as tall as itself.
     const scrolls = this.element.scrollHeight > this.element.clientHeight + 1;
     this.scrolls.set(scrolls);
-    this.headerHeight.set(scrolls ? (this.header()?.offsetHeight ?? 0) : 0);
+    const header = scrolls ? this.header() : null;
+    this.covered.set(header ? header.offsetHeight + FOCUS_ROOM : 0);
   }
 }
 
