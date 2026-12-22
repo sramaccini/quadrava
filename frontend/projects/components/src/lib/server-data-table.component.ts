@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { I18n, formatValue, runSteps, type FormatLabels, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
+import { I18n, formatField, formatValue, runSteps, type FormatLabels, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
 import { BusyComponent } from './busy.component';
 import { TableFooterComponent } from './table-footer.component';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -19,7 +19,7 @@ import { FormattedValueComponent } from './formatted-value.component';
 import { RowActionsComponent } from './row-actions.component';
 import { rowHighlight, type ResolvedHighlight } from './row-highlight';
 import { TONE_COLORS, focusInside, nextId, parseIsoDate, toIsoDate, rowLink, type RowLink } from './shared';
-import { isActiveFilter, type ColumnFilter, type Row } from './table-data';
+import { firstRowsByValue, isActiveFilter, type ColumnFilter, type Row } from './table-data';
 
 const DEFAULT_PAGE_SIZE = 20;
 const TEXT_FILTER_DELAY_MS = 300;
@@ -230,7 +230,7 @@ function asLevel(data: unknown, page: number, previous?: Level): Level {
                               @case ('select') {
                                 <div class="options">
                                   @for (option of options()[column.field] ?? []; track $index) {
-                                    <label nz-checkbox [ngModel]="isChosen(column, option)" (ngModelChange)="choose(column, option, $event)">{{ format(option, column).text || '—' }}</label>
+                                    <label nz-checkbox [ngModel]="isChosen(column, option)" (ngModelChange)="choose(column, option, $event)">{{ shownValue(column, option).text || '—' }}</label>
                                   } @empty {
                                     <span role="status">{{ i18n.t('lc.loading') }}</span>
                                   }
@@ -310,7 +310,7 @@ function asLevel(data: unknown, page: number, previous?: Level): Level {
                           @if (first && mark) {
                             <span class="mark" role="img" [attr.aria-label]="mark.label" [attr.title]="mark.label" [style.color]="mark.mark"><lc-icon [name]="mark.icon" [filled]="true" /></span>
                           }
-                          @if (format(item.row[column.field], column); as view) {
+                          @if (cell(item.row, column); as view) {
                             @if (column.onClick) {
                               <button type="button" class="cell-link" [disabled]="busy()" (click)="run({ onClick: column.onClick }, item.row)">
                                 @if (view.tone) {
@@ -568,7 +568,7 @@ export class ServerDataTableComponent {
   /** Name of the checkbox of a row: «Select» and the value of the first column (or the key). */
   protected rowName(row: Row): string {
     const first = this.columns()[0];
-    const text = first ? this.format(row[first.field], first).text : '';
+    const text = first ? this.cell(row, first).text : '';
     return this.i18n.t('lc.selectRowNamed', { label: text || String(row[this.key()] ?? '') });
   }
 
@@ -640,6 +640,7 @@ export class ServerDataTableComponent {
     if (generation !== this.generation) return;
     const top: Level = result.ok ? asLevel(result.data, request.page) : { status: 'error', rows: [], groups: [], total: 0, page: request.page };
     if (!sameShape) {
+      this.remember(top.rows);
       this.levels.set(new Map([['', top]]));
       return;
     }
@@ -691,6 +692,7 @@ export class ServerDataTableComponent {
   }
 
   private setLevel(key: string, level: Level): void {
+    this.remember(level.rows);
     this.levels.update((map) => new Map(map).set(key, level));
   }
 
@@ -748,10 +750,34 @@ export class ServerDataTableComponent {
   protected format(value: unknown, column: ColumnDefinition): FormattedValue {
     return formatValue(value, column, this.i18n.intlLocale(), this.labels());
   }
+  protected cell(row: Row, column: ColumnDefinition): FormattedValue {
+    return formatField(row, column, this.i18n.intlLocale(), this.labels());
+  }
+
+  /**
+   * Last loaded row for every value of the columns with `textField` or `toneField`: the options of a choice filter and
+   * the headers of groups come from the service without rows, so they show what a loaded row with that value shows.
+   */
+  private readonly seen = new Map<string, Map<unknown, Row>>();
+
+  private remember(rows: readonly Row[]): void {
+    for (const [field, byValue] of firstRowsByValue(rows, this.node().columns)) {
+      const known = this.seen.get(field) ?? new Map<unknown, Row>();
+      // The latest load wins, so a text changed in the meantime shows up.
+      for (const [value, row] of byValue) known.set(value, row);
+      this.seen.set(field, known);
+    }
+  }
+
+  /** A value without its row (filter option, group header): as the last loaded row with that value shows it. */
+  protected shownValue(column: ColumnDefinition, value: unknown): FormattedValue {
+    const row = this.seen.get(column.field)?.get(value);
+    return row ? this.cell(row, column) : this.format(value, column);
+  }
   /** Header of a group: the `groupLabel` of its column, with `value` and `text`, or «Label: text». */
   protected groupLabel(field: string, value: unknown): string {
     const column = this.byField().get(field);
-    const text = (column ? this.format(value, column).text : String(value ?? '')) || '—';
+    const text = (column ? this.shownValue(column, value).text : String(value ?? '')) || '—';
     if (column?.groupLabel !== undefined) return this.runtime().text(column.groupLabel, { ...this.scope(), value, text });
     return `${column ? this.label(column) : field}: ${text}`;
   }

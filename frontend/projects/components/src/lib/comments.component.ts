@@ -358,8 +358,8 @@ export class CommentsComponent {
     const change = item.change!;
     const keys = this.node().changes ?? {};
     const field = keys.fieldKey ? this.i18n.t(`${keys.fieldKey}.${change.field}`, {}, change.field) : change.field;
-    const from = this.valueText(change.field, change.from);
-    const to = this.valueText(change.field, change.to);
+    const from = change.fromText || this.valueText(change.field, change.from);
+    const to = change.toText || this.valueText(change.field, change.to);
     if (!to) return this.i18n.t('lc.activity.cleared', { field });
     return from ? this.i18n.t('lc.activity.changed', { field, from, to }) : this.i18n.t('lc.activity.set', { field, to });
   }

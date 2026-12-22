@@ -27,8 +27,8 @@ export interface ThreadComment {
   edited: boolean;
   /** The row as it came, for the steps of `onEdit` and `onDelete` and their conditions. */
   row: Row;
-  /** A change: the name of the field and the values before and after, as they came. */
-  change?: { field: string; from: unknown; to: unknown };
+  /** A change: the name of the field and the values before and after, as they came, with their texts from `fromTextField` and `toTextField` ('' without). */
+  change?: { field: string; from: unknown; to: unknown; fromText: string; toText: string };
   /** A work log: the minutes spent, null when the value is not a number. */
   minutes?: number | null;
 }
@@ -51,7 +51,9 @@ export function threadOf(rows: readonly Row[], node: CommentsNode, order: 'asc' 
       const item: ThreadComment = { kind, rawKind: node.kindField ? textOf(row[node.kindField]) : '', author, initials: initials(author), text: kind === 'change' ? '' : textOf(row[node.textField ?? 'text']), iso: Number.isNaN(time) ? '' : iso, time: Number.isNaN(time) ? null : time, edited, row };
       if (kind === 'change') {
         const c = node.changes ?? {};
-        item.change = { field: textOf(row[c.fieldField ?? 'field']), from: row[c.fromField ?? 'from'], to: row[c.toField ?? 'to'] };
+        const fromText = c.fromTextField ? textOf(row[c.fromTextField]).trim() : '';
+        const toText = c.toTextField ? textOf(row[c.toTextField]).trim() : '';
+        item.change = { field: textOf(row[c.fieldField ?? 'field']), from: row[c.fromField ?? 'from'], to: row[c.toField ?? 'to'], fromText, toText };
       } else if (kind === 'worklog') {
         const minutes = row[node.workLog?.minutesField ?? 'minutes'];
         item.minutes = typeof minutes === 'number' && Number.isFinite(minutes) ? minutes : null;

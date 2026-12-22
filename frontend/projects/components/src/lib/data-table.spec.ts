@@ -122,6 +122,59 @@ describe('datatable', () => {
     expect(h.reports).toEqual([]);
   });
 
+  it('a column takes its text and badge colour from other fields of the row; filters and groups keep the value', async () => {
+    const issues = [
+      { id: 1, status: 'in_review', statusLabel: 'In review', category: 'in_progress' },
+      { id: 2, status: 'done', statusLabel: 'Shipped', category: 'complete' },
+      { id: 3, status: 'in_review', statusLabel: 'Being reviewed', category: 'in_progress' },
+      { id: 4, status: 'new', statusLabel: '', category: 'other' },
+    ];
+    const h = await renderScreen({
+      components: [
+        {
+          type: 'dataTable',
+          source: 'transactions',
+          groupBy: [],
+          columns: [
+            { field: 'id', label: 'Id' },
+            { field: 'status', label: 'Status', format: 'badge', textField: 'statusLabel', toneField: 'category', tones: { in_progress: 'primary', complete: 'success' }, badges: { new: 'danger' }, filter: 'select', groupable: true },
+          ],
+        } as NodeDefinition,
+      ],
+      dataSources,
+      respond: () => issues,
+    });
+    await h.until(() => bodyRows(h).length === 4, 'rows');
+    expect(bodyRows(h).map((r) => r[1])).toEqual(['In review', 'Shipped', 'Being reviewed', 'new']);
+    const tags = [...h.el.querySelectorAll<HTMLElement>('lc-data-table tbody nz-tag')];
+    expect(tags.map((t) => [...t.classList].find((c) => c.startsWith('ant-tag-')))).toEqual(['ant-tag-processing', 'ant-tag-success', 'ant-tag-processing', 'ant-tag-error']);
+
+    // The options show the text of the first row with each value and filter on the value.
+    const panel = await openFilter(h, 'Status');
+    const options = [...panel.querySelectorAll<HTMLElement>('label[nz-checkbox]')];
+    expect(options.map((o) => plain(o.textContent))).toEqual(['Shipped', 'In review', 'new']);
+    (options[1].querySelector('input') as HTMLInputElement).click();
+    await h.until(() => bodyRows(h).length === 2, 'filtered');
+    expect(bodyRows(h).map((r) => r[0])).toEqual(['1', '3']);
+    expect(h.reports).toEqual([]);
+  });
+
+  it('the headers of the groups of such a column show the text of the first row', async () => {
+    const issues = [
+      { id: 1, status: 'in_review', statusLabel: 'In review' },
+      { id: 2, status: 'in_review', statusLabel: 'Being reviewed' },
+      { id: 3, status: 'done', statusLabel: 'Shipped' },
+    ];
+    const h = await renderScreen({
+      components: [{ type: 'dataTable', source: 'transactions', groupBy: ['status'], pageSize: 20, columns: [{ field: 'id', label: 'Id' }, { field: 'status', label: 'Status', textField: 'statusLabel', groupable: true }] } as NodeDefinition],
+      dataSources,
+      respond: () => issues,
+    });
+    await h.until(() => h.el.querySelectorAll('lc-data-table tr.group-row').length === 2, 'groups');
+    expect([...h.el.querySelectorAll('lc-data-table tr.group-row .group-label')].map((g) => plain(g.textContent))).toEqual(['Status: Shipped (1)', 'Status: In review (2)']);
+    expect(h.reports).toEqual([]);
+  });
+
   it('paging also counts the group headers', async () => {
     const h = await render({ groupBy: ['account'], pageSize: 5 });
     await h.until(() => bodyRows(h).length === 5, 'first page');

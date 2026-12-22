@@ -12,6 +12,15 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- `textField` on the columns of `table`, `dataTable` and `serverDataTable` and on the fields of `detail`: the text comes
+  from another field of the row, with the value as usual when it is empty; with `format: "badge"`, `toneField` and
+  `tones` pick the colour from a field of the row. Sorting, filters, groups and server requests keep using the value of
+  `field`; filter options and group headers show the text of a row with that value.
+- `fromTextField` and `toTextField` on `changes` of `comments`: the texts of the old and new value from fields of the
+  row, with the translated value when they are empty.
+
 ## [0.43.0] - 2026-12-21
 
 ### Added

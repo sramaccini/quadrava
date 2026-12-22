@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
-import { I18n, NodeHostComponent, formatValue, type FormatLabels, runSteps, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
+import { I18n, NodeHostComponent, formatField, formatValue, type FormatLabels, runSteps, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
 import { BusyComponent } from './busy.component';
 import { TableFooterComponent } from './table-footer.component';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -390,7 +390,7 @@ export class TableComponent {
   }
 
   protected cell(row: Record<string, unknown>, column: ColumnDefinition): FormattedValue {
-    return formatValue(row[column.field], column, this.i18n.intlLocale(), this.labels());
+    return formatField(row, column, this.i18n.intlLocale(), this.labels());
   }
 
   protected color(tone: NonNullable<FormattedValue['tone']>): string {

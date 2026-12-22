@@ -119,6 +119,22 @@ describe('serverDataTable', () => {
     expect(lastRequest(h).filters).toEqual([{ field: 'account', kind: 'select', values: ['Cash'] }]);
   });
 
+  it('a column with textField: cells and filter options show the text of the loaded rows, the request keeps the value', async () => {
+    const named = rows.map((r) => ({ ...r, accountLabel: r['account'] === 'Bank' ? 'Main bank' : '' }));
+    const columns = (table() as unknown as { columns: Record<string, unknown>[] }).columns.map((c) => (c['field'] === 'account' ? { ...c, textField: 'accountLabel' } : c));
+    const h = await render({ columns }, fakeServer(named));
+    await h.until(() => body(h).length === 5, 'rows');
+    expect(body(h).slice(0, 2).map((r) => r[1])).toEqual(['Main bank', 'Cash']);
+    header(h, 'Account').querySelector<HTMLButtonElement>('button.lc-filter-trigger')!.click();
+    await h.until(() => document.querySelectorAll('.ant-dropdown label[nz-checkbox]').length === 2, 'values');
+    const options = [...document.querySelectorAll<HTMLElement>('.ant-dropdown label[nz-checkbox]')];
+    expect(options.map((o) => plain(o.textContent))).toEqual(['Main bank', 'Cash']);
+    (options[0].querySelector('input') as HTMLInputElement).click();
+    await h.until(() => count(h) === '6 rows', 'choice filter');
+    expect(lastRequest(h).filters).toEqual([{ field: 'account', kind: 'select', values: ['Bank'] }]);
+    expect(h.reports).toEqual([]);
+  });
+
   it('an old response does not overwrite the most recent one; refresh on the data source repeats the request', async () => {
     let delay = 0;
     const server = fakeServer(rows);

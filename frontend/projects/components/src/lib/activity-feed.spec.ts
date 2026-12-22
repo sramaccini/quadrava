@@ -27,7 +27,7 @@ describe('activity feed (comments with kindField)', () => {
     it('the kind of each row decides how it is read; without kindField every row is a comment', () => {
       const items = threadOf(rows, feed);
       expect(items.map((i) => i.kind)).toEqual(['worklog', 'change', 'change', 'change', 'comment']);
-      expect(items[1].change).toEqual({ field: 'dueDate', from: '2026-11-01', to: null });
+      expect(items[1].change).toEqual({ field: 'dueDate', from: '2026-11-01', to: null, fromText: '', toText: '' });
       expect(items[0].minutes).toBe(150);
       expect(filterThread(items, { kinds: ['change'] })).toHaveLength(3);
       expect(filterThread(items, {})).toHaveLength(5);
@@ -87,6 +87,22 @@ describe('activity feed (comments with kindField)', () => {
     await h.until(() => lines(h)[0] === 'Anna Rossi ', 'oldest first');
     expect(h.fixture.componentInstance.runtime()!.getState('state.activityOrder')).toBe('asc');
     expect(button(h, 'Oldest first')).toBeTruthy();
+    expect(h.reports).toEqual([]);
+  });
+
+  it('the texts of from and to come from fromTextField and toTextField, with the translated value when they are empty', async () => {
+    const named = [
+      { kind: 'change', author: 'Luca Bianchi', field: 'status', from: 'todo', to: 'in_review', fromLabel: '', toLabel: 'In review', date: '2026-10-02T09:00:00Z' },
+      { kind: 'change', author: 'Anna Rossi', field: 'status', from: 'in_review', to: 'done', fromLabel: 'In review', date: '2026-10-03T09:00:00Z' },
+    ];
+    const h = await renderScreen({
+      components: [{ type: 'comments', source: 'activity', kindField: 'kind', order: 'asc', changes: { fieldKey: 'issue.fields', valueKey: 'values', fromTextField: 'fromLabel', toTextField: 'toLabel' } } as NodeDefinition],
+      dataSources,
+      respond: () => named,
+    });
+    TestBed.inject(I18n).addMessages('en', { 'issue.fields.status': 'Status', 'values.status.todo': 'To do', 'values.status.done': 'Done' });
+    await h.until(() => h.el.querySelectorAll('lc-comments article').length === 2, 'feed');
+    expect(lines(h)).toEqual(['Luca Bianchi changed Status from To do to In review', 'Anna Rossi changed Status from In review to Done']);
     expect(h.reports).toEqual([]);
   });
 

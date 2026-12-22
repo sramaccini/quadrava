@@ -377,6 +377,12 @@ export interface ColumnDefinition {
   currency?: string;
   /** For `badge`: tone for every value. */
   badges?: Record<string, Tone>;
+  /** Field of the row with the text to show instead of the value (the value as usual when it is empty). */
+  textField?: string;
+  /** For `badge`: field of the row whose value chooses the tone through `tones` (the value itself without `tones`). */
+  toneField?: string;
+  /** For `badge`: tone by value of `toneField`; values not listed take the tone of `badges`. */
+  tones?: Record<string, Tone>;
   visibleIf?: Expression;
   hiddenIf?: Expression;
 }
@@ -884,7 +890,7 @@ export interface CommentsNode extends NodeBase {
   /** Field with the kind of the row, for a feed that mixes comments, changes (`changes`) and work logs (`workLog`). */
   kindField?: string;
   /** Rows that record the change of a field, drawn as one line. */
-  changes?: { kind?: string; fieldField?: string; fromField?: string; toField?: string; fieldKey?: string; valueKey?: string };
+  changes?: { kind?: string; fieldField?: string; fromField?: string; toField?: string; fromTextField?: string; toTextField?: string; fieldKey?: string; valueKey?: string };
   /** Rows that record time spent (in minutes), drawn as one line with their text under it. */
   workLog?: { kind?: string; minutesField?: string; onEdit?: Step[]; onDelete?: Step[] };
   /** Chips above the feed: `true` for All, Comments, History, Work log, or the chips of the screen with the kinds they show. */

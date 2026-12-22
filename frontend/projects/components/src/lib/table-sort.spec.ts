@@ -87,4 +87,19 @@ describe('table sorting', () => {
     expect(h.requests.at(-1)?.query).toEqual({ sort: 'amount', dir: 'asc', page: 0 });
     expect(h.reports).toEqual([]);
   });
+  it('a column with textField shows the text of the row but sorts on the value', async () => {
+    const table = {
+      type: 'table',
+      source: 'data',
+      columns: [{ field: 'rank', label: 'Rank', sortable: true, textField: 'rankLabel' }],
+    } as NodeDefinition;
+    const ranked = [{ rank: 2, rankLabel: 'Second' }, { rank: 1, rankLabel: '' }, { rank: 3, rankLabel: 'Third' }];
+    const h = await renderScreen({ components: [table], dataSources: { data: { type: 'rest', method: 'GET', url: '/api/data' } }, respond: () => ranked });
+    await h.until(() => columnTexts(h.el, 0).length === 3, 'rows');
+    expect(columnTexts(h.el, 0)).toEqual(['Second', '1', 'Third']);
+    clickSorter(header(h.el, 'Rank'));
+    await h.until(() => columnTexts(h.el, 0)[0] === '1', 'sorted by value');
+    expect(columnTexts(h.el, 0)).toEqual(['1', 'Second', 'Third']);
+    expect(h.reports).toEqual([]);
+  });
 });

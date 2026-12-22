@@ -1,4 +1,4 @@
-import type { SortSpec } from 'schema';
+import type { ColumnDefinition, SortSpec } from 'schema';
 
 /*
  * Operations on the rows loaded in the page (sorting, filters, groups and totals).
@@ -141,6 +141,21 @@ export function distinctValues(rows: readonly Row[], field: string, locale = 'en
     if (v !== null && v !== undefined && v !== '') seen.add(v);
   }
   return [...seen].sort((a, b) => compareValues(a, b, locale));
+}
+
+/**
+ * The first row of every value of each field that takes its text or tone from the row (`textField`, `toneField`):
+ * the options of a choice filter and the headers of groups show what that row shows.
+ */
+export function firstRowsByValue(rows: readonly Row[], columns: readonly ColumnDefinition[]): Map<string, Map<unknown, Row>> {
+  const out = new Map<string, Map<unknown, Row>>();
+  for (const column of columns) {
+    if (!column.textField && !column.toneField) continue;
+    const byValue = new Map<unknown, Row>();
+    for (const row of rows) if (!byValue.has(row[column.field])) byValue.set(row[column.field], row);
+    out.set(column.field, byValue);
+  }
+  return out;
 }
 
 export interface RowGroup {

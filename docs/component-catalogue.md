@@ -180,6 +180,15 @@ and `after` / `before` compare such values as instants. In the showcase «Fields
 
 **A value that cannot be part of a key.** Catalogue keys hold letters, digits, `.`, `-` and `_`: an option such as `*` (every event) has no `<prefix>.<value>` key. `optionKeys` gives such values a key of their own, before `optionKey`; on table columns and stats `valueKeys` does the same before `valueKey`. A missing key shows the value. On columns and stats the key `""` stands for the empty value (`""`, `null` or a missing field): `"valueKeys": { "": "summary.unassigned" }` shows «Unassigned» for the issues assigned to nobody, where the cell would otherwise be blank.
 
+**Text and colour from other fields of the row.** When the data already carries the name to show, for example the statuses a project names itself, `textField` on a column of `table`, `dataTable` and `serverDataTable` (or on a field of `detail`) takes the text from another field of the same row; with `format: "badge"`, `toneField` picks the colour from a field too, through `tones`:
+
+```json
+{ "field": "status", "label": "Status", "format": "badge", "filter": "select", "groupable": true,
+  "textField": "statusLabel", "toneField": "category", "tones": { "in_progress": "primary", "done": "success" } }
+```
+
+The row `{ "status": "in_review", "statusLabel": "In review", "category": "in_progress" }` shows a blue «In review». An empty `statusLabel` shows the value as usual (with `valueKey` and `valueKeys`); a `category` not in `tones` takes the colour of `badges` (neutral without), and without `tones` the value of `toneField` is itself the tone. Sorting, filters, groups and the request of a server table keep using `status`; the options of a `select` filter and the headers of groups show the text of the first row with that value (in `serverDataTable`, of the last loaded row: a value no loaded row has shows its translation).
+
 ```json
 { "name": "events", "type": "multiselect", "options": ["*", "push", "tag"],
   "optionKey": "values.events", "optionKeys": { "*": "values.events.all" } }
@@ -1000,7 +1009,9 @@ service returns one list with comments, changes of fields and time logged, and `
   «changed *field* from *a* to *b*», «set *field* to *b*» without an old value, «cleared *field*» without a new one.
   The field is read from `fieldField`, `fromField` and `toField` (`field`, `from`, `to`); its name is translated with
   `fieldKey` (`issue.fields.status`) and the values with `valueKey`, the field and the value (`values.status.done`),
-  the text as it is when there is no translation. A change has no buttons. A row of the kind of `workLog` (`worklog`)
+  the text as it is when there is no translation. When the rows carry the texts themselves, `fromTextField` and
+  `toTextField` name the fields with the texts of the old and new value (`fromLabel`, `toLabel`); an empty one falls back
+  to the translated value. A change has no buttons. A row of the kind of `workLog` (`worklog`)
   is time spent: «logged 2 hrs 30 mins» from `minutesField` (`minutes`), in the language of the user, with the text
   of the row under it and the Edit and Delete buttons of the comments. A work log is more than its text: with
   `workLog.onEdit` its Edit button runs those steps, with the row in `row`, instead of opening the text box, for

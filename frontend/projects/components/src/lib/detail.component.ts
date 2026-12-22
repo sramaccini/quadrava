@@ -1,6 +1,6 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 import { MarkdownComponent } from './markdown.component';
-import { I18n, formatValue, type FormatLabels, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
+import { I18n, formatField, type FormatLabels, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
 import { BusyComponent } from './busy.component';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzCardModule } from 'ng-zorro-antd/card';
@@ -112,7 +112,7 @@ export class DetailComponent {
   }
 
   protected view(record: Record<string, unknown>, field: ColumnDefinition): FormattedValue {
-    return formatValue(record[field.field], field, this.i18n.intlLocale(), this.labels());
+    return formatField(record, field, this.i18n.intlLocale(), this.labels());
   }
 
   /** Help text of a field, already resolved; null if the field has none. */

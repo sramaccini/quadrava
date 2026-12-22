@@ -166,6 +166,35 @@ export function formatValue(value: unknown, spec: FormatSpec, locale = 'en-GB', 
   }
 }
 
+type FieldSpec = FormatSpec & Pick<ColumnDefinition, 'field' | 'textField' | 'toneField' | 'tones'>;
+
+const TONES: readonly string[] = ['neutral', 'primary', 'success', 'danger'];
+
+/**
+ * The value of a column or detail field for a row: `formatValue` of `row[field]`, with the text of `textField` and the
+ * tone chosen by `toneField` when the row has them. Sorting, filters and groups keep working on the value of `field`.
+ */
+export function formatField(row: Readonly<Record<string, unknown>>, spec: FieldSpec, locale = 'en-GB', labels: FormatLabels = { yes: 'Yes', no: 'No' }, now = Date.now()): FormattedValue {
+  return withRowFields(formatValue(row[spec.field], spec, locale, labels, now), row, spec);
+}
+
+/** Puts on an already formatted value the text of `textField` and the tone of `toneField` taken from the row, when they say something. */
+export function withRowFields(shown: FormattedValue, row: Readonly<Record<string, unknown>>, spec: Pick<FieldSpec, 'format' | 'textField' | 'toneField' | 'tones'>): FormattedValue {
+  let result = shown;
+  if (spec.textField) {
+    const own = row[spec.textField];
+    const text = typeof own === 'string' ? own.trim() : typeof own === 'number' && Number.isFinite(own) ? String(own) : '';
+    if (text) result = { ...result, text };
+  }
+  if (spec.toneField && spec.format === 'badge') {
+    const own = row[spec.toneField];
+    const key = typeof own === 'string' || typeof own === 'number' ? String(own) : null;
+    const tone = key === null ? undefined : spec.tones ? (Object.hasOwn(spec.tones, key) ? spec.tones[key] : undefined) : TONES.includes(key) ? (key as Tone) : undefined;
+    if (tone) result = { ...result, tone };
+  }
+  return result;
+}
+
 function translated(raw: string, spec: FormatSpec, labels: FormatLabels): string {
   const key = valueTranslationKey(raw, spec.valueKey, spec.valueKeys);
   return key && labels.translate ? labels.translate(key, raw) : raw;

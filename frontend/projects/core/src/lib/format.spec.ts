@@ -1,4 +1,4 @@
-import { formatValue, valueTranslationKey } from './format';
+import { formatField, formatValue, valueTranslationKey } from './format';
 
 // Intl uses non-breaking spaces in some languages (Italian): texts are compared regardless of the kind of space.
 const plain = (text: string): string => text.replace(/[  ]/g, ' ');
@@ -139,5 +139,36 @@ describe('formatValue', () => {
   it('without a format it shows the text of the value', () => {
     expect(formatValue(42, {}).text).toBe('42');
     expect(formatValue('ciao', { format: 'text' }).text).toBe('ciao');
+  });
+});
+
+describe('formatField', () => {
+  const status = { field: 'status', format: 'badge' as const, valueKey: 'values.status', badges: { done: 'success' as const }, textField: 'statusLabel', toneField: 'category', tones: { in_progress: 'primary' as const } };
+  const translate = (key: string, fallback: string): string => (key === 'values.status.in_review' ? 'Under review' : fallback);
+  const labels = { yes: 'Yes', no: 'No', translate };
+
+  it('shows the text of textField and the tone chosen by toneField', () => {
+    expect(formatField({ status: 'in_review', statusLabel: 'In review', category: 'in_progress' }, status, 'en-GB', labels)).toEqual({ text: 'In review', tone: 'primary' });
+  });
+
+  it('falls back to the translated value when the text field is empty', () => {
+    expect(formatField({ status: 'in_review', statusLabel: '  ', category: 'in_progress' }, status, 'en-GB', labels).text).toBe('Under review');
+    expect(formatField({ status: 'in_review' }, status, 'en-GB', labels).text).toBe('Under review');
+  });
+
+  it('takes the colour of badges when toneField chooses nothing', () => {
+    expect(formatField({ status: 'done', category: 'other' }, status).tone).toBe('success');
+    expect(formatField({ status: 'new', category: 'other' }, status).tone).toBe('neutral');
+  });
+
+  it('uses the value of toneField as the tone without tones, ignoring names that are not tones', () => {
+    const spec = { field: 'status', format: 'badge' as const, toneField: 'category' };
+    expect(formatField({ status: 'x', category: 'danger' }, spec).tone).toBe('danger');
+    expect(formatField({ status: 'x', category: 'red' }, spec).tone).toBe('neutral');
+  });
+
+  it('changes only the text for formats other than badge', () => {
+    const spec = { field: 'n', format: 'number' as const, textField: 'label', toneField: 'category', tones: { a: 'danger' as const } };
+    expect(formatField({ n: 3, label: 'three', category: 'a' }, spec)).toEqual({ text: 'three' });
   });
 });

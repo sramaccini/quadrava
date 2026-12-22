@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { I18n, formatValue, runSteps, type FormatLabels, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
+import { I18n, formatField, formatValue, runSteps, type FormatLabels, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
 import { BusyComponent } from './busy.component';
 import { TableFooterComponent } from './table-footer.component';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -18,7 +18,7 @@ import { FormattedValueComponent } from './formatted-value.component';
 import { RowActionsComponent } from './row-actions.component';
 import { rowHighlight, type ResolvedHighlight } from './row-highlight';
 import { TONE_COLORS, focusInside, nextId, parseIsoDate, toIsoDate, rowLink, type RowLink } from './shared';
-import { aggregate, distinctValues, filterRows, flattenGroups, groupRows, isActiveFilter, sortRows, type ColumnFilter, type DisplayItem, type Row } from './table-data';
+import { aggregate, distinctValues, filterRows, firstRowsByValue, flattenGroups, groupRows, isActiveFilter, sortRows, type ColumnFilter, type DisplayItem, type Row } from './table-data';
 
 const DEFAULT_PAGE_SIZE = 10;
 /** Wait after the last keystroke before applying a text filter (with tens of thousands of rows it matters). */
@@ -369,7 +369,7 @@ export class DataTableComponent {
     Object.fromEntries(
       this.columns()
         .filter((c) => c.filter === 'select')
-        .map((c) => [c.field, distinctValues(this.rows(), c.field, this.i18n.intlLocale()).map((value) => ({ value, label: this.format(value, c).text }))]),
+        .map((c) => [c.field, distinctValues(this.rows(), c.field, this.i18n.intlLocale()).map((value) => ({ value, label: this.shownValue(c, value).text }))]),
     ),
   );
   /** Ranges of the date filters as pairs of Dates, once per value (see the date fields of the form). */
@@ -411,7 +411,16 @@ export class DataTableComponent {
   }
 
   protected cell(row: Row, column: DataColumnDefinition): FormattedValue {
-    return this.format(row[column.field], column);
+    return formatField(row, column, this.i18n.intlLocale(), this.labels());
+  }
+
+  /** First row of every value, for the columns with `textField` or `toneField`. */
+  private readonly firstRows = computed(() => firstRowsByValue(this.rows(), this.node().columns));
+
+  /** A value without its row (filter option, group header): as the first row with that value shows it. */
+  private shownValue(column: ColumnDefinition, value: unknown): FormattedValue {
+    const row = this.firstRows().get(column.field)?.get(value);
+    return row ? formatField(row, column, this.i18n.intlLocale(), this.labels()) : this.format(value, column);
   }
 
   /** Shown texts already computed, by row and field; they start over when the language changes. */
@@ -424,7 +433,7 @@ export class DataTableComponent {
     let text = byField.get(field);
     if (text === undefined) {
       const column = this.byField().get(field);
-      text = column ? this.format(row[field], column).text : String(row[field] ?? '');
+      text = column ? formatField(row, column, this.i18n.intlLocale(), this.labels()).text : String(row[field] ?? '');
       byField.set(field, text);
     }
     return text;
@@ -433,7 +442,7 @@ export class DataTableComponent {
   /** Header of a group: the `groupLabel` of its column, with `value` and `text`, or «Label: text». */
   protected groupLabel(field: string, value: unknown): string {
     const column = this.byField().get(field);
-    const text = (column ? this.format(value, column).text : String(value ?? '')) || '—';
+    const text = (column ? this.shownValue(column, value).text : String(value ?? '')) || '—';
     if (column?.groupLabel !== undefined) return this.runtime().text(column.groupLabel, { ...this.scope(), value, text });
     return `${column ? this.label(column) : field}: ${text}`;
   }
