@@ -11,7 +11,7 @@ Node.js 20 or later; no dependencies. The version of the CLI is the version of Q
 The package is on npmjs as `@logicwarez/quadrava-cli`, with no token and no `.npmrc` entry:
 
 ```bash
-npm install --save-dev @logicwarez/quadrava-cli@0.43.0
+npm install --save-dev @logicwarez/quadrava-cli@0.44.0
 npx quadrava validate
 ```
 
@@ -113,8 +113,8 @@ steps:
   - uses: actions/setup-node@v7
     with:
       node-version: 24
-  - run: npx --yes @logicwarez/quadrava-cli@0.43.0 validate quadrava
-  - run: npx --yes @logicwarez/quadrava-cli@0.43.0 publish quadrava --registry https://registry.example --app tracker --env testing
+  - run: npx --yes @logicwarez/quadrava-cli@0.44.0 validate quadrava
+  - run: npx --yes @logicwarez/quadrava-cli@0.44.0 publish quadrava --registry https://registry.example --app tracker --env testing
     env:
       QUADRAVA_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
 ```

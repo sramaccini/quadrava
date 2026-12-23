@@ -12,6 +12,8 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-23
+
 ### Added
 
 - `textField` on the columns of `table`, `dataTable` and `serverDataTable` and on the fields of `detail`: the text comes
@@ -1034,7 +1036,8 @@ The first versioned release.
 - **Demo back end of the stack**: the event stream `/api/streams/tasks`, so that behind the BFF the live boards of the
   showcase follow the changes of other users.
 
-[Unreleased]: https://github.com/sramaccini/quadrava/compare/v0.43.0...HEAD
+[Unreleased]: https://github.com/sramaccini/quadrava/compare/v0.44.0...HEAD
+[0.44.0]: https://github.com/sramaccini/quadrava/compare/v0.43.0...v0.44.0
 [0.43.0]: https://github.com/sramaccini/quadrava/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/sramaccini/quadrava/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/sramaccini/quadrava/compare/v0.40.0...v0.41.0
