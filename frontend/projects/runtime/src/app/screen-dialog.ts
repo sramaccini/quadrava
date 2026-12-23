@@ -64,6 +64,9 @@ export class DialogScreen extends ScreenDialog {
         nzCentered: true,
         nzWidth: VIEW_WIDTHS[request.size],
         nzWrapClassName: 'app-screen-dialog',
+        // When the opening animation ends the focus stays where the user already is (a field they are typing in);
+        // 'auto' would move it to the cross, so the next space closes the window.
+        nzAutofocus: null,
       });
       ref.afterClose.subscribe(() => finish(false));
     });

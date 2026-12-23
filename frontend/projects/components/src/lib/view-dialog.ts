@@ -83,6 +83,9 @@ export class DialogView extends ViewDialog {
         nzCentered: true,
         nzWidth: VIEW_WIDTHS[request.size],
         nzWrapClassName: 'lc-view-dialog',
+        // When the opening animation ends the focus stays where the user already is (a field they are typing in);
+        // 'auto' would move it to the cross, so the next space closes the window.
+        nzAutofocus: null,
       });
       ref.afterClose.subscribe(() => close());
     });

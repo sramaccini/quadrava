@@ -366,6 +366,9 @@ New `dialog` step: it opens a window with a form; the `onSubmit` steps see the v
 
 The window is a new core port (`FormDialog`), implemented with the NG-ZORRO modal; without an implementation the step does not proceed (fail-closed).
 
+While the window opens the focus moves into it; a field the user has already clicked keeps the focus when the
+opening animation ends, so nothing typed is lost. The same holds for the `view` window and for screens opened in a window.
+
 The `view` step opens a window that shows components instead of a form: tables, details, charts, buttons. They read the
 data sources and the state of the screen and see the variables of the place where the step runs (`row`, `item`,
 `form`). The sequence goes on when the user closes the window (its button, Esc, the cross or a click outside).

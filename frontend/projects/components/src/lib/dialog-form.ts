@@ -81,6 +81,9 @@ export class DialogForm extends FormDialog {
         nzCentered: true,
         nzWidth: request.form.columns && request.form.columns > 1 ? 720 : 520,
         nzWrapClassName: 'lc-dialog-form',
+        // When the opening animation ends the focus stays where the user already is (a field they are typing in);
+        // 'auto' would move it to the cross, so the next space closes the window.
+        nzAutofocus: null,
       });
       ref.afterClose.subscribe(() => finish(false));
     });

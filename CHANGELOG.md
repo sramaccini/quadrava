@@ -29,6 +29,8 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
   connections are shortened the same way and the room between columns fits them. Connections between the same two
   nodes no longer write their names on the same spot, and the name of a connection that goes back no longer lands on
   a box.
+- `dialog`, `view` and screens opened in a window: when the opening animation ends, the focus stays in the field the
+  user is already typing in instead of moving to the cross, where the next space closed the window and lost the text.
 
 ## [0.43.0] - 2026-12-21
 
