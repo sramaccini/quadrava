@@ -28,7 +28,11 @@ import { menuEntries, type MenuEntry } from './menu-entries';
   imports: [BusyComponent, IconComponent, NzButtonModule, NzDropdownModule, NzMenuModule, NzTagModule, NzTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: inline-block; }
+    /* A long text stays inside the container, shortened with «…»; the arrow stays visible. */
+    :host { display: inline-block; max-width: 100%; vertical-align: middle; }
+    button { display: inline-flex; align-items: center; max-width: 100%; }
+    button > * { flex-shrink: 0; }
+    button > .label { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .toned, .toned:hover, .toned:focus { background: var(--lc-menu-tone); border-color: var(--lc-menu-tone); color: var(--lc-menu-on-tone); }
     .toned:hover { filter: brightness(1.08); }
     .label { margin-inline: 0 6px; }
@@ -68,14 +72,16 @@ import { menuEntries, type MenuEntry } from './menu-entries';
       [attr.aria-pressed]="face().pressed"
       [attr.aria-label]="face().iconOnly || face().count !== null ? face().name : null"
       nz-tooltip
-      [nzTooltipTitle]="face().iconOnly ? face().name : null"
+      [nzTooltipTitle]="face().iconOnly ? face().name : cut() ? face().text : null"
       (nzVisibleChange)="visible($event)"
+      (pointerenter)="measure()"
+      (focus)="measure()"
     >
       @if (node().icon && !busy()) {
         <lc-icon class="lead" [name]="node().icon" [filled]="face().pressed === true" />
       }
       @if (!face().iconOnly) {
-        <span class="label">{{ face().text }}</span>
+        <span #label class="label">{{ face().text }}</span>
       }
       @if (face().count !== null) {
         <span class="count" aria-hidden="true">{{ face().count }}</span>
@@ -125,6 +131,15 @@ export class MenuButtonComponent {
   // The button is an NG-ZORRO component: its element is read explicitly.
   private readonly trigger = viewChild.required<string, ElementRef<HTMLButtonElement>>('trigger', { read: ElementRef });
   private readonly list = viewChild<ElementRef<HTMLUListElement>>('list');
+  private readonly label = viewChild<ElementRef<HTMLSpanElement>>('label');
+  /** The text is shortened on the button: its tooltip then shows it whole (the accessible name already is). */
+  protected readonly cut = signal(false);
+
+  /** Checked when the pointer or the focus reaches the button, before the tooltip opens (it opens on mouseenter, after pointerenter). */
+  protected measure(): void {
+    const label = this.label()?.nativeElement;
+    this.cut.set(!!label && label.scrollWidth > label.clientWidth);
+  }
 
   protected readonly face = computed(() => {
     const format = new Intl.NumberFormat(this.i18n.intlLocale());

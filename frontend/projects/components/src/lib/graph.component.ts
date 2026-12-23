@@ -5,12 +5,14 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import type { GraphNode, Tone } from 'schema';
 import { BusyComponent } from './busy.component';
 import { TONE_COLORS, TONE_TEXT } from './display.component';
-import { GRAPH_NODE_HEIGHT, layoutGraph, readGraph, type GraphItem } from './graph-layout';
+import { EDGE_LABEL_CHARS, GRAPH_NODE_HEIGHT, layoutGraph, nodeLines, readGraph, shortened, type GraphItem } from './graph-layout';
 import { nextId } from './shared';
 
 const ZOOMS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2];
-/** Width of a node box from its label (the drawing has no way to measure text before it is drawn). */
-const boxWidth = (label: string): number => Math.min(220, Math.max(96, Math.round(label.length * 7.2) + 28));
+/** Width of a node box from the longest line of its label (the drawing has no way to measure text before it is drawn). */
+const boxWidth = (lines: readonly string[]): number => Math.min(220, Math.max(96, Math.round(Math.max(...lines.map((l) => l.length)) * 7.2) + 28));
+/** Height of a line of a node label (13 px). */
+const LINE = 15;
 
 /**
  * Nodes and edges read from a data source and laid out from left to right (`layoutGraph`), for example the statuses of a
@@ -78,8 +80,13 @@ const boxWidth = (label: string): number => Math.min(220, Math.max(96, Math.roun
               }
               @for (placed of layout().nodes; track placed.key) {
                 <g class="node" [class.current]="placed.key === highlight()">
+                  <title>{{ item(placed.key).label }}</title>
                   <rect [attr.x]="placed.x" [attr.y]="placed.y" [attr.width]="placed.width" [attr.height]="placed.height" rx="6" [attr.fill]="color(item(placed.key).tone)" />
-                  <text [attr.x]="placed.x + placed.width / 2" [attr.y]="placed.y + nodeHeight / 2 + 4.5" text-anchor="middle" [attr.fill]="textColor(item(placed.key).tone)">{{ item(placed.key).label }}</text>
+                  <text [attr.x]="placed.x + placed.width / 2" [attr.y]="placed.y + nodeHeight / 2 + 4.5" text-anchor="middle" [attr.fill]="textColor(item(placed.key).tone)">
+                    @for (line of lines(placed.key); track $index; let count = $count) {
+                      <tspan [attr.x]="placed.x + placed.width / 2" [attr.y]="placed.y + nodeHeight / 2 + 4.5 + ($index - (count - 1) / 2) * lineHeight">{{ line }}</tspan>
+                    }
+                  </text>
                 </g>
                 @if (placed.key === start()) {
                   <circle class="start" [attr.cx]="placed.x - 9" [attr.cy]="placed.y + nodeHeight / 2" r="5" />
@@ -88,7 +95,7 @@ const boxWidth = (label: string): number => Math.min(220, Math.max(96, Math.roun
               @if (labels()) {
                 @for (edge of layout().edges; track edge.index) {
                   @if (edge.label) {
-                    <text class="edge-label" [attr.x]="edge.labelX" [attr.y]="edge.labelY" [attr.text-anchor]="edge.kind === 'any' ? 'start' : 'middle'">{{ edge.label }}</text>
+                    <text class="edge-label" [attr.x]="edge.labelX" [attr.y]="edge.labelY" [attr.text-anchor]="edge.kind === 'any' ? 'start' : 'middle'"><title>{{ edge.label }}</title>{{ edgeLabel(edge.label) }}</text>
                   }
                 }
               }
@@ -132,12 +139,15 @@ export class GraphComponent {
   protected readonly source = computed(() => this.runtime().source(this.node().source));
   protected readonly graph = computed(() => readGraph(this.source().data, this.node(), (key, fallback) => this.i18n.t(key, {}, fallback)));
   private readonly items = computed(() => new Map(this.graph().nodes.map((n) => [n.key, n])));
+  /** The label of every node on one or two lines, shortened with «…» when longer. */
+  private readonly nodeLines = computed(() => new Map(this.graph().nodes.map((n) => [n.key, nodeLines(n.label)])));
+  protected readonly lineHeight = LINE;
   protected readonly anyLabel = computed(() => this.i18n.t('lc.graphAny'));
   protected readonly layout = computed(() =>
     layoutGraph(
-      this.graph().nodes.map((n) => ({ key: n.key, width: boxWidth(n.label) })),
+      this.graph().nodes.map((n) => ({ key: n.key, width: boxWidth(this.nodeLines().get(n.key)!) })),
       this.graph().edges,
-      { start: this.start(), anyWidth: Math.max(40, Math.round(this.anyLabel().length * 6.6) + 20) },
+      { start: this.start(), anyWidth: Math.max(40, Math.round(this.anyLabel().length * 6.6) + 20), labels: this.labels() },
     ),
   );
   protected readonly hasEdgeLabels = computed(() => this.graph().edges.some((e) => e.label));
@@ -147,6 +157,14 @@ export class GraphComponent {
 
   protected item(key: string): GraphItem {
     return this.items().get(key)!;
+  }
+
+  protected lines(key: string): string[] {
+    return this.nodeLines().get(key)!;
+  }
+
+  protected edgeLabel(label: string): string {
+    return shortened(label, EDGE_LABEL_CHARS);
   }
 
   protected color(tone: Tone): string {

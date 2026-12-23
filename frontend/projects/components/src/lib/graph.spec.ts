@@ -1,5 +1,5 @@
 import type { NodeDefinition } from 'schema';
-import { layoutGraph, readGraph, type GraphLayoutEdge } from './graph-layout';
+import { layoutGraph, nodeLines, readGraph, type GraphLayoutEdge } from './graph-layout';
 import { plain, renderScreen, type ScreenHarness } from './screen-testing';
 
 const box = (...keys: string[]) => keys.map((key) => ({ key, width: 100 }));
@@ -60,6 +60,43 @@ describe('graph layout', () => {
   });
 });
 
+describe('long labels and names of connections', () => {
+  it('a long node label goes on two lines broken between words, then ends with «…»', () => {
+    expect(nodeLines('In review')).toEqual(['In review']);
+    expect(nodeLines('Waiting for the approval of the customer', 26)).toEqual(['Waiting for the approval', 'of the customer']);
+    expect(nodeLines('Waiting for the approval of the customer and of the legal department', 26)).toEqual(['Waiting for the approval', 'of the customer and of th…']);
+    expect(nodeLines('Supercalifragilisticexpialidocious', 26)).toEqual(['Supercalifragilisticexpial', 'idocious']);
+    expect(nodeLines('Waiting for the approval of the customer and of the legal department').every((line) => line.length <= 26)).toBe(true);
+  });
+
+  it('connections forward between the same two nodes put their names at different heights', () => {
+    const layout = layoutGraph(box('todo', 'doing'), [{ from: 'todo', to: 'doing', label: 'Start' }, { from: 'todo', to: 'doing', label: 'Resume' }]);
+    const [start, resume] = layout.edges;
+    expect(start.path).not.toBe(resume.path);
+    expect(Math.abs(start.labelY - resume.labelY)).toBeGreaterThanOrEqual(14);
+  });
+
+  it('the name of a connection that goes back stays below every box, also with boxes in between', () => {
+    // todo and done in the first and last columns, two boxes in the middle column: Reopen goes from done to todo.
+    const layout = layoutGraph(box('todo', 'a', 'b', 'done'), [{ from: 'todo', to: 'a' }, { from: 'todo', to: 'b' }, { from: 'a', to: 'done' }, { from: 'b', to: 'done' }, { from: 'done', to: 'todo', label: 'Reopen' }]);
+    const reopen = layout.edges.find((e) => e.label === 'Reopen')!;
+    const bottom = Math.max(...layout.nodes.map((n) => n.y + n.height));
+    // The text is 11 px high above its baseline: all of it is below the boxes and inside the drawing.
+    expect(reopen.labelY - 11).toBeGreaterThan(bottom);
+    expect(layout.height).toBeGreaterThan(reopen.labelY);
+  });
+
+  it('with the names shown, the gap between two columns fits the longest name of the connections between them', () => {
+    const edges = [{ from: 'a', to: 'b', label: 'Send to the second level of support' }];
+    const without = layoutGraph(box('a', 'b'), edges);
+    const shown = layoutGraph(box('a', 'b'), edges, { labels: true });
+    const gap = (l: typeof shown): number => l.nodes[1].x - (l.nodes[0].x + l.nodes[0].width);
+    expect(gap(without)).toBe(96);
+    // 30 characters at most (the rest ends with «…»), about 6.4 px each, with room on both sides.
+    expect(gap(shown)).toBeGreaterThanOrEqual(30 * 6.4);
+  });
+});
+
 describe('graph data', () => {
   it('reads nodes and edges from the fields of the answer, with translated labels and tones', () => {
     const data = {
@@ -97,20 +134,39 @@ describe('graph', () => {
     transitions: workflow.map((e) => ({ from: e.from, to: e.to, name: e.label })),
   });
   const svg = (h: ScreenHarness): SVGSVGElement | null => h.el.querySelector('lc-graph svg');
+  /** The text drawn by an element, without its tooltip (\`title\`). */
+  const drawn = (el: Element): string => plain([...el.childNodes].filter((n) => n.nodeName !== 'title' && n.nodeType !== Node.COMMENT_NODE).map((n) => n.textContent).join(' '));
   const tool = (h: ScreenHarness, name: string): HTMLButtonElement => [...h.el.querySelectorAll<HTMLButtonElement>('lc-graph [role="toolbar"] button')].find((b) => (b.getAttribute('aria-label') ?? plain(b.textContent)) === name)!;
 
   it('draws the nodes with their tone, the current one highlighted, the start marked, the edges with their names', async () => {
     const h = await renderScreen({ components: [node()], dataSources, respond });
     await h.until(() => !!svg(h), 'drawn');
     const nodes = [...svg(h)!.querySelectorAll('g.node')];
-    expect(nodes.map((g) => plain(g.textContent))).toEqual(['To do', 'Doing', 'Done']);
+    expect(nodes.map((g) => drawn(g.querySelector('text')!))).toEqual(['To do', 'Doing', 'Done']);
+    expect(nodes.map((g) => g.querySelector('title')?.textContent)).toEqual(['To do', 'Doing', 'Done']);
     expect(nodes.map((g) => g.classList.contains('current'))).toEqual([false, true, false]);
     expect(svg(h)!.querySelectorAll('circle.start').length).toBe(1);
     expect(svg(h)!.querySelectorAll('path.edge').length).toBe(5);
     expect(svg(h)!.querySelectorAll('path.edge.back').length).toBe(2);
     expect(plain(svg(h)!.querySelector('g.any')?.textContent)).toBe('Any');
-    expect([...svg(h)!.querySelectorAll('text.edge-label')].map((t) => plain(t.textContent))).toEqual(['Start', 'Finish', 'Pause', 'Reopen', 'Reset']);
+    expect([...svg(h)!.querySelectorAll('text.edge-label')].map(drawn)).toEqual(['Start', 'Finish', 'Pause', 'Reopen', 'Reset']);
     expect(svg(h)!.getAttribute('aria-hidden')).toBe('true');
+    expect(h.reports).toEqual([]);
+  });
+
+  it('a long label is drawn on two lines and shortened, with the whole text as tooltip and for screen readers', async () => {
+    const long = 'Waiting for the approval of the customer and of the legal department';
+    const h = await renderScreen({
+      components: [node()],
+      dataSources,
+      respond: () => ({ ...respond(), statuses: [{ id: 'todo', name: long, tone: 'neutral' }, ...respond().statuses.slice(1)] }),
+    });
+    await h.until(() => !!svg(h), 'drawn');
+    const first = svg(h)!.querySelector('g.node')!;
+    expect([...first.querySelectorAll('tspan')].map((t) => t.textContent)).toEqual(['Waiting for the approval', 'of the customer and of th…']);
+    expect(first.querySelector('title')?.textContent).toBe(long);
+    expect(Number(first.querySelector('rect')!.getAttribute('width'))).toBeLessThanOrEqual(220);
+    expect(plain(h.el.querySelector('lc-graph .visually-hidden ul li')?.textContent)).toBe(`${long} (start)`);
     expect(h.reports).toEqual([]);
   });
 

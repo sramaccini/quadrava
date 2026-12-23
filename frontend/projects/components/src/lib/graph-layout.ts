@@ -68,6 +68,39 @@ const TOP = MARGIN + ANY_HEIGHT + ANY_GAP;
 const LANE = 18;
 
 const round = (n: number): number => Math.round(n * 10) / 10;
+/** Distance between the middles of edges forward with the same two nodes (and between their labels). */
+const TWIN_STEP = 16;
+/** Width of a character of an edge label (11 px), as an estimate: the layout cannot measure text. */
+const LABEL_CHAR = 6.4;
+/** Characters of an edge label shown on the drawing; a longer one ends with «…» (the whole label in its tooltip). */
+export const EDGE_LABEL_CHARS = 30;
+
+/** A text of at most \`max\` characters, ending with «…» when it was longer. */
+export function shortened(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Characters on a line of a node label (13 px, at most 220 px wide with its padding). */
+export const NODE_LINE_CHARS = 26;
+
+/**
+ * The label of a node on at most two lines of \`max\` characters, broken between words (inside a word only when it is
+ * longer than a line); what does not fit ends with «…». The whole label stays available as the tooltip of the node
+ * and in the lists for screen readers.
+ */
+export function nodeLines(label: string, max = NODE_LINE_CHARS): string[] {
+  const text = label.trim().replace(/\s+/g, ' ');
+  if (text.length <= max) return [text];
+  const cut = (rest: string): [string, string] => {
+    if (rest.length <= max) return [rest, ''];
+    const space = rest.lastIndexOf(' ', max);
+    const at = space > 0 ? space : max;
+    return [rest.slice(0, at).trimEnd(), rest.slice(at).trimStart()];
+  };
+  const [first, rest] = cut(text);
+  if (rest.length <= max) return [first, rest];
+  return [first, shortened(rest, max)];
+}
 
 /**
  * Lays out a directed graph from left to right, in columns (layers): the start node (or the nodes without incoming
@@ -76,7 +109,7 @@ const round = (n: number): number => Math.round(n * 10) / 10;
  * cross fewer edges. Edges that go back are drawn as arcs below the nodes, each in its own lane; edges from any node
  * start from a small marker above their node. Pure and deterministic: the same input gives the same drawing.
  */
-export function layoutGraph(nodes: readonly GraphLayoutNode[], edges: readonly GraphLayoutEdge[], options: { start?: string | null; anyWidth?: number } = {}): GraphLayout {
+export function layoutGraph(nodes: readonly GraphLayoutNode[], edges: readonly GraphLayoutEdge[], options: { start?: string | null; anyWidth?: number; labels?: boolean } = {}): GraphLayout {
   const byKey = new Map<string, GraphLayoutNode>();
   for (const node of nodes) if (!byKey.has(node.key)) byKey.set(node.key, node);
   const keys = [...byKey.keys()];
@@ -129,6 +162,16 @@ export function layoutGraph(nodes: readonly GraphLayoutNode[], edges: readonly G
     }
   }
 
+  // The gap after a column leaves room for the longest label of the edges that go to the next one, when labels are shown.
+  const gaps = columns.map(() => GAP_X);
+  if (options.labels) {
+    for (const e of valid) {
+      if (!e.label || e.from === null) continue;
+      const c = layer.get(e.from)!;
+      if (layer.get(e.to) === c + 1) gaps[c] = Math.max(gaps[c], Math.ceil(shortened(e.label, EDGE_LABEL_CHARS).length * LABEL_CHAR) + 40);
+    }
+  }
+
   // Coordinates: each column as wide as its widest node, centred vertically on the tallest column.
   const rows = Math.max(1, ...columns.map((c) => c.length));
   const rowStep = GRAPH_NODE_HEIGHT + GAP_Y + ANY_HEIGHT;
@@ -141,9 +184,9 @@ export function layoutGraph(nodes: readonly GraphLayoutNode[], edges: readonly G
       const node = byKey.get(key)!;
       placed.set(key, { key, x: round(x + (width - node.width) / 2), y: round(TOP + offset + i * rowStep), width: node.width, height: GRAPH_NODE_HEIGHT, layer: c });
     });
-    x += width + GAP_X;
+    x += width + gaps[c];
   });
-  const right = x - GAP_X + MARGIN;
+  const right = x - gaps[columns.length - 1] + MARGIN;
   const bottom = Math.max(TOP, ...[...placed.values()].map((n) => n.y + n.height));
 
   // Edges.
@@ -151,6 +194,13 @@ export function layoutGraph(nodes: readonly GraphLayoutNode[], edges: readonly G
   const anys = new Map<string, PlacedAny>();
   const anyWidth = options.anyWidth ?? 48;
   let lanes = 0;
+  // Edges forward between the same two nodes are drawn side by side, each with its label at its own height.
+  const twins = new Map<string, number[]>();
+  for (const e of valid) {
+    if (e.from === null || e.from === e.to || layer.get(e.to)! <= layer.get(e.from)!) continue;
+    const pair = `${e.from}\u0000${e.to}`;
+    twins.set(pair, [...(twins.get(pair) ?? []), e.index]);
+  }
   for (const e of valid) {
     const to = placed.get(e.to)!;
     const base = { index: e.index, from: e.from, to: e.to, label: e.label };
@@ -174,18 +224,38 @@ export function layoutGraph(nodes: readonly GraphLayoutNode[], edges: readonly G
       const ex = to.x;
       const ey = to.y + GRAPH_NODE_HEIGHT / 2;
       const dx = (ex - sx) / 2;
-      result.push({ ...base, kind: 'forward', path: `M ${round(sx)} ${round(sy)} C ${round(sx + dx)} ${round(sy)} ${round(ex - dx)} ${round(ey)} ${round(ex)} ${round(ey)}`, labelX: round((sx + ex) / 2), labelY: round((sy + ey) / 2 - 6) });
+      const group = twins.get(`${e.from}\u0000${e.to}`)!;
+      // Offset of this edge from the middle: its ends stay on the side of the boxes, its middle (and label) moves by a full step.
+      const offset = (group.indexOf(e.index) - (group.length - 1) / 2) * TWIN_STEP;
+      const end = Math.max(-14, Math.min(14, offset));
+      // Middle of the cubic curve: (P0 + 3 P1 + 3 P2 + P3) / 8, so the control points move by (8 offset - 2 end) / 6.
+      const control = (8 * offset - 2 * end) / 6;
+      result.push({
+        ...base,
+        kind: 'forward',
+        path: `M ${round(sx)} ${round(sy + end)} C ${round(sx + dx)} ${round(sy + control)} ${round(ex - dx)} ${round(ey + control)} ${round(ex)} ${round(ey + end)}`,
+        labelX: round((sx + ex) / 2),
+        labelY: round((sy + ey) / 2 + offset - 6),
+      });
       continue;
     }
-    // Back (or within the same column): an arc below every node, one lane each.
+    // Back (or within the same column): an arc that reaches its own lane below every node, with the label on it there,
+    // so the label never lands on a box.
     const sx = from.x + from.width / 2;
     const sy = from.y + GRAPH_NODE_HEIGHT;
     const ex = to.x + to.width / 2;
     const ey = to.y + GRAPH_NODE_HEIGHT;
     const depth = bottom + 20 + lanes * LANE;
     lanes++;
-    // Middle of the cubic curve: (P0 + 3 P1 + 3 P2 + P3) / 8.
-    result.push({ ...base, kind: 'back', path: `M ${round(sx)} ${round(sy)} C ${round(sx)} ${round(depth)} ${round(ex)} ${round(depth)} ${round(ex)} ${round(ey)}`, labelX: round((sx + ex) / 2), labelY: round((sy + ey) / 8 + (6 * depth) / 8 - 4) });
+    const mx = (sx + ex) / 2;
+    const half = (ex - sx) / 2;
+    result.push({
+      ...base,
+      kind: 'back',
+      path: `M ${round(sx)} ${round(sy)} C ${round(sx)} ${round(depth)} ${round(sx + half / 2)} ${round(depth)} ${round(mx)} ${round(depth)} S ${round(ex)} ${round(depth)} ${round(ex)} ${round(ey)}`,
+      labelX: round(mx),
+      labelY: round(depth + 4),
+    });
   }
   const height = bottom + (lanes ? 20 + lanes * LANE : 0) + MARGIN;
   return { width: round(Math.max(right, MARGIN * 2)), height: round(height), nodes: [...placed.values()], edges: result, anys: [...anys.values()] };

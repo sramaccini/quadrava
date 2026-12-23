@@ -21,6 +21,15 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 - `fromTextField` and `toTextField` on `changes` of `comments`: the texts of the old and new value from fields of the
   row, with the translated value when they are empty.
 
+### Fixed
+
+- `menuButton`: a long label stays inside the room of the button, shortened with «…» and with the arrow visible; the
+  tooltip shows it whole.
+- `graph`: a long node label goes on two lines and ends with «…», with the whole text in the tooltip; long names of
+  connections are shortened the same way and the room between columns fits them. Connections between the same two
+  nodes no longer write their names on the same spot, and the name of a connection that goes back no longer lands on
+  a box.
+
 ## [0.43.0] - 2026-12-21
 
 ### Added

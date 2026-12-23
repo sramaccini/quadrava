@@ -1235,7 +1235,8 @@ A button that opens a menu. Its label and its tone (`neutral`, `primary`, `succe
 | `{ "divider": true }` | A line between groups. Dividers at the start, at the end or next to each other are left out, so an empty data source leaves no stray line. |
 
 While the data source loads, the menu shows the activity indicator in its place; a menu with nothing to show says so.
-The fixed items stay when the data source is empty.
+The fixed items stay when the data source is empty. A label longer than the room of the button is shortened with «…»,
+the arrow stays visible and the whole label shows in the tooltip (screen readers read it whole anyway).
 
 Keyboard and screen readers: the button announces a menu (`aria-haspopup`, `aria-expanded`); opening it moves the focus
 to the first item, the arrows, Home and End move among the items, Enter or Space choose, Esc closes and gives the focus
@@ -1275,7 +1276,13 @@ each one is (the answer itself, or its `items`, without it).
 
 How the layout works (`layoutGraph`, a pure function): the start node goes in the first column, every other node in
 the column after the nearest node that leads to it; within a column the nodes are ordered to cross fewer connections.
-Connections that go back (to the same or an earlier column) are dashed arcs below the nodes, one lane each.
+Connections that go back (to the same or an earlier column) are dashed arcs below the nodes, one lane each, with
+their names on their lane, below every box.
+
+Long texts: a node label goes on two lines (boxes are at most 220 px wide) and ends with «…» when it is longer still;
+the name of a connection is shortened after 30 characters. The whole text shows in the tooltip of the box or of the
+name. With the names shown, the room between two columns grows to fit the longest name between them, and connections
+between the same two nodes are drawn side by side, each with its name at its own height.
 
 ```
      (Any)

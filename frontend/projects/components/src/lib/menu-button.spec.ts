@@ -75,6 +75,28 @@ describe('menu button', () => {
     expect(h.reports).toEqual([]);
   });
 
+  it('a text shortened on the button shows whole in its tooltip; a text that fits has none', async () => {
+    const h = await renderScreen({ components: [node()], dataSources, respond: respond([]) });
+    await h.until(() => plain(button(h).textContent) === 'In progress', 'label');
+    const label = button(h).querySelector<HTMLElement>('.label')!;
+    // jsdom does no layout: the widths say whether the text fits.
+    Object.defineProperty(label, 'clientWidth', { configurable: true, value: 80 });
+    Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 80 });
+    button(h).dispatchEvent(new Event('pointerenter'));
+    button(h).dispatchEvent(new MouseEvent('mouseenter'));
+    await h.settle();
+    expect(document.querySelector('.ant-tooltip')).toBeNull();
+    button(h).dispatchEvent(new MouseEvent('mouseleave'));
+    Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 240 });
+    button(h).dispatchEvent(new Event('pointerenter'));
+    await h.settle();
+    button(h).dispatchEvent(new MouseEvent('mouseenter'));
+    await h.until(() => plain(document.querySelector('.ant-tooltip-inner')?.textContent) === 'In progress', 'tooltip');
+    // The accessible name is the whole text anyway.
+    expect(plain(button(h).textContent)).toBe('In progress');
+    expect(h.reports).toEqual([]);
+  });
+
   it('opens the menu with the items of the data source and the fixed ones; an item runs its steps with the row', async () => {
     const h = await renderScreen({ components: [node()], dataSources, respond: respond([{ id: 't1', name: 'Done', to: 'Closed' }]) });
     await h.until(() => plain(button(h).textContent) === 'In progress', 'label');
