@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18n, formatField, formatValue, runSteps, type FormatLabels, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
+import { BadgeComponent } from './badge.component';
 import { BusyComponent } from './busy.component';
 import { TableFooterComponent } from './table-footer.component';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -11,14 +12,13 @@ import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
-import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import type { ActionDefinition, ColumnDefinition, DataColumnDefinition, ServerDataTableNode, SortSpec } from 'schema';
 import { IconComponent } from './icon.component';
 import { FormattedValueComponent } from './formatted-value.component';
 import { RowActionsComponent } from './row-actions.component';
 import { rowHighlight, type ResolvedHighlight } from './row-highlight';
-import { TONE_COLORS, focusInside, nextId, parseIsoDate, toIsoDate, rowLink, type RowLink } from './shared';
+import { focusInside, nextId, parseIsoDate, toIsoDate, rowLink, type RowLink } from './shared';
 import { firstRowsByValue, isActiveFilter, type ColumnFilter, type Row } from './table-data';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -88,8 +88,8 @@ function asLevel(data: unknown, page: number, previous?: Level): Level {
 @Component({
   selector: 'lc-server-data-table',
   imports: [
-    FormattedValueComponent, BusyComponent, TableFooterComponent, FormsModule, IconComponent, RowActionsComponent, NzAlertModule, NzButtonModule, NzCheckboxModule, NzDatePickerModule, NzDropdownModule, NzInputModule,
-    NzSelectModule, NzTableModule, NzTagModule, NzTooltipModule,
+    BadgeComponent, FormattedValueComponent, BusyComponent, TableFooterComponent, FormsModule, IconComponent, RowActionsComponent, NzAlertModule, NzButtonModule, NzCheckboxModule, NzDatePickerModule, NzDropdownModule, NzInputModule,
+    NzSelectModule, NzTableModule, NzTooltipModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -314,7 +314,7 @@ function asLevel(data: unknown, page: number, previous?: Level): Level {
                             @if (column.onClick) {
                               <button type="button" class="cell-link" [disabled]="busy()" (click)="run({ onClick: column.onClick }, item.row)">
                                 @if (view.tone) {
-                                  <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
+                                  <lc-badge [value]="view" />
                                 } @else {
                                   <lc-formatted-value [value]="view" />
                                 }
@@ -322,13 +322,13 @@ function asLevel(data: unknown, page: number, previous?: Level): Level {
                             } @else if (link(column, item.row); as to) {
                               <a class="cell-link" [href]="to.url" [attr.target]="to.external ? '_blank' : null" [attr.rel]="to.external ? 'noopener noreferrer' : null">
                                 @if (view.tone) {
-                                  <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
+                                  <lc-badge [value]="view" />
                                 } @else {
                                   <lc-formatted-value [value]="view" />
                                 }
                               @if (to.external) {<lc-icon class="external" name="external" />}</a>
                             } @else if (view.tone) {
-                              <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
+                              <lc-badge [value]="view" />
                             } @else {
                               <lc-formatted-value [value]="view" />
                             }
@@ -784,10 +784,6 @@ export class ServerDataTableComponent {
   protected countFormat(n: number): string {
     return new Intl.NumberFormat(this.i18n.intlLocale()).format(n);
   }
-  protected color(tone: NonNullable<FormattedValue['tone']>): string {
-    return TONE_COLORS[tone];
-  }
-
   /** Link of the value of a column with `href` or `externalHref`, with the row in `row`; null without one or when it does not resolve. */
   protected link(column: DataColumnDefinition, row: Row): RowLink | null {
     return rowLink(this.runtime(), column, { ...this.scope(), row });

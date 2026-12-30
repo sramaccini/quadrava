@@ -12,6 +12,15 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Added
+
+- `lc-badge` (`BadgeComponent`) in the components library: the badge of the tables.
+
+### Fixed
+
+- `table`, `dataTable` and `serverDataTable`: a badge is at most 200 px wide, a longer text ends with «…» and the tooltip
+  shows it whole, so that it no longer pushes the row actions out of view.
+
 ## [0.44.0] - 2026-12-23
 
 ### Added

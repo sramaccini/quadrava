@@ -189,6 +189,8 @@ and `after` / `before` compare such values as instants. In the showcase «Fields
 
 The row `{ "status": "in_review", "statusLabel": "In review", "category": "in_progress" }` shows a blue «In review». An empty `statusLabel` shows the value as usual (with `valueKey` and `valueKeys`); a `category` not in `tones` takes the colour of `badges` (neutral without), and without `tones` the value of `toneField` is itself the tone. Sorting, filters, groups and the request of a server table keep using `status`; the options of a `select` filter and the headers of groups show the text of the first row with that value (in `serverDataTable`, of the last loaded row: a value no loaded row has shows its translation).
 
+A badge in a table is at most 200 px wide: a longer text ends with «…», so that it does not push the other columns and the row actions out of view, and the tooltip shows it whole; screen readers read the whole text.
+
 ```json
 { "name": "events", "type": "multiselect", "options": ["*", "push", "tag"],
   "optionKey": "values.events", "optionKeys": { "*": "values.events.all" } }

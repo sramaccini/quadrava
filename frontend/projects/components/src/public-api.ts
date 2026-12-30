@@ -8,6 +8,7 @@ export * from './lib/button.component';
 export * from './lib/menu-button.component';
 export * from './lib/menu-entries';
 export * from './lib/section.component';
+export * from './lib/badge.component';
 export * from './lib/busy.component';
 export * from './lib/table-footer.component';
 export * from './lib/filter-bar.component';

@@ -1,19 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { I18n, NodeHostComponent, formatField, formatValue, type FormatLabels, runSteps, type FormattedValue, type ScreenRuntime, type Scope } from 'core';
+import { BadgeComponent } from './badge.component';
 import { BusyComponent } from './busy.component';
 import { TableFooterComponent } from './table-footer.component';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
 import { NzTableModule } from 'ng-zorro-antd/table';
-import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { inlineDataSource, type ActionDefinition, type ColumnDefinition, type SortSpec, type Step, type TableColumnDefinition, type TableNode } from 'schema';
 import { RowActionsComponent } from './row-actions.component';
 import { IconComponent } from './icon.component';
 import { FormattedValueComponent } from './formatted-value.component';
 import { rowHighlight, type ResolvedHighlight } from './row-highlight';
-import { TONE_COLORS, rowLink, type RowLink } from './shared';
+import { rowLink, type RowLink } from './shared';
 import { aggregate, asSort, sortRows, type Row } from './table-data';
 
 type NzSortOrder = 'ascend' | 'descend' | null;
@@ -27,7 +27,7 @@ const DEFAULT_PAGE_SIZE = 10;
  */
 @Component({
   selector: 'lc-table',
-  imports: [FormattedValueComponent, BusyComponent, TableFooterComponent, NodeHostComponent, RowActionsComponent, IconComponent, NzCheckboxModule, NzTableModule, NzTagModule, NzButtonModule, NzAlertModule, NzTooltipModule],
+  imports: [BadgeComponent, FormattedValueComponent, BusyComponent, TableFooterComponent, NodeHostComponent, RowActionsComponent, IconComponent, NzCheckboxModule, NzTableModule, NzButtonModule, NzAlertModule, NzTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* Highlighted rows: the colour of the tone, also on hover; a selected row keeps the colour of the selection. */
@@ -159,7 +159,7 @@ const DEFAULT_PAGE_SIZE = 10;
                       @if (column.onClick) {
                         <button type="button" class="cell-link" [disabled]="busy()" (click)="runCell(column.onClick, row)">
                           @if (view.tone) {
-                            <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
+                            <lc-badge [value]="view" />
                           } @else {
                             <lc-formatted-value [value]="view" />
                           }
@@ -167,13 +167,13 @@ const DEFAULT_PAGE_SIZE = 10;
                       } @else if (link(column, row); as to) {
                         <a class="cell-link" [href]="to.url" [attr.target]="to.external ? '_blank' : null" [attr.rel]="to.external ? 'noopener noreferrer' : null">
                           @if (view.tone) {
-                            <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
+                            <lc-badge [value]="view" />
                           } @else {
                             <lc-formatted-value [value]="view" />
                           }
                         @if (to.external) {<lc-icon class="external" name="external" />}</a>
                       } @else if (view.tone) {
-                        <nz-tag [nzColor]="color(view.tone)">{{ view.text }}</nz-tag>
+                        <lc-badge [value]="view" />
                       } @else {
                         <lc-formatted-value [value]="view" />
                       }
@@ -391,10 +391,6 @@ export class TableComponent {
 
   protected cell(row: Record<string, unknown>, column: ColumnDefinition): FormattedValue {
     return formatField(row, column, this.i18n.intlLocale(), this.labels());
-  }
-
-  protected color(tone: NonNullable<FormattedValue['tone']>): string {
-    return TONE_COLORS[tone];
   }
 
   /** Link of the value of a column with `href` or `externalHref`, with the row in `row`; null without one or when it does not resolve. */
