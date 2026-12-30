@@ -900,7 +900,7 @@ export interface CommentsNode extends NodeBase {
   /** State where the order chosen with `orderToggle` is kept. */
   orderBind?: StatePath;
   /** The item each row belongs to, for a feed of many items: its label (a link with `navigate`) and its status. */
-  item?: { label: string; navigate?: string; params?: Record<string, unknown>; statusField?: string; badges?: Record<string, Tone>; valueKey?: string };
+  item?: { label: string; navigate?: string; params?: Record<string, unknown>; statusField?: string; badges?: Record<string, Tone>; toneField?: string; tones?: Record<string, Tone>; valueKey?: string };
   /** Rows under a heading for each day. */
   groupBy?: 'day';
   /** Maximum height of the rows in pixels; past it they scroll inside the feed. */

@@ -14,6 +14,8 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ### Added
 
+- `toneField` and `tones` on `item` of `comments`: the colour of the status badge from another field of the row, with the
+  colour of `badges` when that field has no tone.
 - `lc-badge` (`BadgeComponent`) and `keepFocusInside` in the components library.
 
 ### Fixed

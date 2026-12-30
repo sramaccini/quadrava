@@ -1049,7 +1049,9 @@ service returns one list with comments, changes of fields and time logged, and `
 **A feed of many items** (the recent activity of a project): the rows come from several items, so each says which one
 it belongs to. `item` adds a line under the author with the label of the item (a link to its screen with
 `navigate` and `params`, both with the row in `row`) and its status as a badge (`statusField`, `badges`,
-`valueKey`); a row whose label is empty has no line. `groupBy: "day"` puts the rows under a heading for each day,
+`valueKey`); `toneField` and `tones` pick its colour from another field of the row, as in the table columns (for example
+the category of a status the project names itself: `"toneField": "category", "tones": { "in_progress": "primary" }`), and
+a value without a tone takes the colour of `badges`; a row whose label is empty has no line. `groupBy: "day"` puts the rows under a heading for each day,
 in the order of the feed (Today, Yesterday, then the date; the rows without a date last, under «No date»), and each row
 shows only its time. Days follow the time zone of the browser.
 

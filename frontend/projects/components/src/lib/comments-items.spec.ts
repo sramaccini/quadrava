@@ -1,5 +1,6 @@
 import type { NodeDefinition } from 'schema';
 import { groupByDay, localDay, threadOf } from './comments-thread';
+import { TONE_TEXT } from './display.component';
 import { plain, renderScreen } from './screen-testing';
 
 /** A moment of the local day `daysAgo` days before today, at `hour`, as ISO text. */
@@ -88,6 +89,17 @@ describe('a feed of the activity of many items', () => {
     expect(plain(item.querySelector('span')?.textContent)).toBe('QD-7');
     // No translation in the test catalogue: the status as it came.
     expect(plain(item.querySelector('nz-tag')?.textContent)).toBe('doing');
+  });
+
+  it('toneField and tones colour the status from another field of the row; a value without a tone takes the colour of badges', async () => {
+    const categories = ['in_progress', 'done', 'other', 'done', ''];
+    const own = rows.map((row, i) => ({ ...row, issue: `QD-${i}`, category: categories[i] }));
+    const item = { label: '{{ row.issue }}', statusField: 'status', badges: { doing: 'danger' }, toneField: 'category', tones: { in_progress: 'primary', done: 'success' } };
+    const h = await renderScreen({ components: [feed({ groupBy: undefined, item })], dataSources, respond: () => own });
+    await h.until(() => h.el.querySelectorAll('lc-comments li').length === 5, 'rows');
+    const colors = [...h.el.querySelectorAll<HTMLElement>('lc-comments .item nz-tag')].map((tag) => tag.style.color);
+    expect(colors).toEqual([TONE_TEXT.primary, TONE_TEXT.success, TONE_TEXT.danger, TONE_TEXT.success, TONE_TEXT.neutral]);
+    expect(h.reports).toEqual([]);
   });
 
   it('maxHeight: the rows scroll in a region the keyboard reaches; chips, order button and writing box stay outside', async () => {

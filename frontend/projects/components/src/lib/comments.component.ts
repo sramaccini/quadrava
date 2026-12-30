@@ -1,5 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, input, linkedSignal, signal, untracked } from '@angular/core';
-import { I18n, rowsOf, runSteps, type ScreenRuntime, type Scope } from 'core';
+import { I18n, rowsOf, runSteps, withRowFields, type ScreenRuntime, type Scope } from 'core';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -386,7 +386,8 @@ export class CommentsComponent {
     const raw = spec.statusField ? entry.row[spec.statusField] : undefined;
     const value = raw === null || raw === undefined || typeof raw === 'object' ? '' : String(raw);
     const status = value && spec.valueKey ? this.i18n.t(`${spec.valueKey}.${value}`, {}, value) : value;
-    const tone = spec.badges && Object.hasOwn(spec.badges, value) ? spec.badges[value] : 'neutral';
+    const own = spec.badges && Object.hasOwn(spec.badges, value) ? spec.badges[value] : 'neutral';
+    const tone = withRowFields({ text: status, tone: own }, entry.row, { format: 'badge', toneField: spec.toneField, tones: spec.tones }).tone ?? own;
     if (!spec.navigate) return { label, status, tone };
     const resolved = this.runtime().resolveValue(spec.params ?? {}, scope);
     const params = resolved && typeof resolved === 'object' ? (resolved as Record<string, unknown>) : {};
