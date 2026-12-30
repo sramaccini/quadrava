@@ -21,13 +21,13 @@ describe('graph layout', () => {
     expect(x['doing']).toBeLessThan(x['done']);
   });
 
-  it('starts from the start node when the graph is a cycle, and draws edges that go back as arcs below the nodes', () => {
+  it('starts from the start node when the graph is a cycle, and draws edges that go back below the nodes', () => {
     const layout = layoutGraph(box('todo', 'doing', 'done'), workflow, { start: 'todo' });
     expect(layout.nodes.map((n) => [n.key, n.layer])).toEqual([['todo', 0], ['doing', 1], ['done', 2]]);
     expect(layout.edges.map((e) => [e.label, e.kind])).toEqual([['Start', 'forward'], ['Finish', 'forward'], ['Pause', 'back'], ['Reopen', 'back'], ['Reset', 'any']]);
     const bottom = Math.max(...layout.nodes.map((n) => n.y + n.height));
     const back = layout.edges.filter((e) => e.kind === 'back');
-    // Each arc in its own lane, below the nodes, and inside the drawing.
+    // Each in its own lane, below the nodes, and inside the drawing.
     expect(back.every((e) => e.labelY > bottom)).toBe(true);
     expect(back[0].labelY).not.toBe(back[1].labelY);
     expect(layout.height).toBeGreaterThan(Math.max(...back.map((e) => e.labelY)));
@@ -94,6 +94,81 @@ describe('long labels and names of connections', () => {
     expect(gap(without)).toBe(96);
     // 30 characters at most (the rest ends with «…»), about 6.4 px each, with room on both sides.
     expect(gap(shown)).toBeGreaterThanOrEqual(30 * 6.4);
+  });
+});
+
+/** Points along a path of the drawing (absolute `M`, `L`, `Q` and `C`). */
+function pointsOf(path: string): [number, number][] {
+  const points: [number, number][] = [];
+  let at: [number, number] = [0, 0];
+  for (const [, command, args] of path.matchAll(/([A-Z])([^A-Z]*)/g)) {
+    const n = args.trim().split(/\s+/).map(Number);
+    const curve: [number, number][] = [at];
+    for (let i = 0; i < n.length; i += 2) curve.push([n[i], n[i + 1]]);
+    if (!['M', 'L', 'Q', 'C'].includes(command)) throw new Error(`unexpected command ${command}`);
+    for (let step = 0; command !== 'M' && step <= 100; step++) {
+      // De Casteljau: the same for a line, a quadratic and a cubic curve.
+      let level = curve;
+      while (level.length > 1) level = level.slice(1).map((p, i) => [level[i][0] + (p[0] - level[i][0]) * (step / 100), level[i][1] + (p[1] - level[i][1]) * (step / 100)]);
+      points.push(level[0]);
+    }
+    at = curve[curve.length - 1];
+  }
+  return points;
+}
+
+describe('lines and boxes', () => {
+  const edge = (from: string, to: string, label = `${from} to ${to}`): GraphLayoutEdge => ({ from, to, label });
+  /** The boxes a line passes behind, besides the ends of the line itself. */
+  const crossings = (layout: ReturnType<typeof layoutGraph>): string[] =>
+    layout.edges.flatMap((e) => {
+      const points = pointsOf(e.path);
+      return layout.nodes
+        .filter((n) => points.some(([x, y]) => x > n.x + 0.5 && x < n.x + n.width - 0.5 && y > n.y + 0.5 && y < n.y + n.height - 0.5))
+        .map((n) => `${e.label} behind ${n.key}`);
+    });
+  // The workflow of a real project: three statuses in the same column, all with a way back.
+  const statuses = [{ key: 'todo', width: 96 }, { key: 'progress', width: 107 }, { key: 'done', width: 96 }, { key: 'hold', width: 96 }, { key: 'review', width: 200 }, { key: 'ready', width: 143 }];
+  const transitions = [
+    edge('todo', 'progress'), edge('progress', 'done'), edge('done', 'progress'), edge('progress', 'hold'), edge('hold', 'progress'),
+    edge('progress', 'review'), edge('review', 'progress'), edge('review', 'ready'), edge('ready', 'done'),
+  ];
+
+  it.each([true, false])('no line passes behind a box when statuses of the same column have a way back (names shown: %s)', (labels) => {
+    const layout = layoutGraph(statuses, transitions, { start: 'todo', labels });
+    expect(layout.nodes.filter((n) => n.layer === 2).length).toBe(3);
+    expect(crossings(layout)).toEqual([]);
+  });
+
+  it('an edge that goes past a column passes between its boxes, with its name clear of them', () => {
+    // «late» has nothing before it, so it is in the first column and its edge goes past the second one.
+    const layout = layoutGraph(box('a', 'b', 'c', 'd', 'late'), [edge('a', 'b'), edge('a', 'c'), edge('b', 'd'), edge('c', 'd'), edge('late', 'd', 'Straight to the end of it all')], { start: 'a', labels: true });
+    const long = layout.edges[4];
+    expect(layout.nodes.map((n) => [n.key, n.layer])).toEqual(expect.arrayContaining([['late', 0], ['d', 2]]));
+    expect(long.kind).toBe('forward');
+    expect(crossings(layout)).toEqual([]);
+    expect(layout.nodes.filter((n) => long.labelY > n.y && long.labelY - 11 < n.y + n.height && Math.abs(long.labelX - (n.x + n.width / 2)) < 95 + n.width / 2)).toEqual([]);
+  });
+
+  it('edges inside a column, also the first one, go around it and stay in the drawing', () => {
+    const layout = layoutGraph(box('a', 'b', 'c'), [edge('a', 'b'), edge('a', 'c'), edge('b', 'c'), edge('c', 'b'), edge('b', 'a'), edge('b', 'b')], { start: 'a', labels: true });
+    const cycle = layoutGraph(box('p', 'q', 'r', 's'), [edge('p', 'r'), edge('q', 's'), edge('r', 'p'), edge('s', 'q'), edge('r', 's'), edge('s', 'r'), edge('r', 'q')], { labels: true });
+    for (const drawing of [layout, cycle]) {
+      expect(crossings(drawing)).toEqual([]);
+      const points = drawing.edges.flatMap((e) => pointsOf(e.path));
+      expect(points.every(([x, y]) => x >= 0 && y >= 0 && x <= drawing.width && y <= drawing.height)).toBe(true);
+    }
+  });
+
+  it('lines that go back do not share a stretch, so that each can be followed', () => {
+    const layout = layoutGraph(statuses, transitions, { start: 'todo', labels: true });
+    // Straight stretches at least 20 px long: the same line and an overlapping stretch would hide one of the two.
+    const stretches = layout.edges.filter((e) => e.kind === 'back').flatMap((e) =>
+      [...e.path.matchAll(/([\d.]+) ([\d.]+) L ([\d.]+) ([\d.]+)/g)].map(([, ...n]) => ({ edge: e.index, n: n.map(Number) })).filter(({ n }) => Math.abs(n[0] - n[2]) + Math.abs(n[1] - n[3]) >= 20));
+    expect(stretches.length).toBeGreaterThan(8);
+    const overlap = (a: number, b: number, c: number, d: number): boolean => Math.min(Math.max(a, b), Math.max(c, d)) - Math.max(Math.min(a, b), Math.min(c, d)) > 1;
+    const shared = stretches.filter((p) => stretches.some((q) => q.edge !== p.edge && ((p.n[0] === p.n[2] && q.n[0] === q.n[2] && Math.abs(p.n[0] - q.n[0]) < 4 && overlap(p.n[1], p.n[3], q.n[1], q.n[3])) || (p.n[1] === p.n[3] && q.n[1] === q.n[3] && Math.abs(p.n[1] - q.n[1]) < 4 && overlap(p.n[0], p.n[2], q.n[0], q.n[2])))));
+    expect(shared).toEqual([]);
   });
 });
 

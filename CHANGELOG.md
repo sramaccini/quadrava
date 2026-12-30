@@ -12,6 +12,11 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Fixed
+
+- `graph`: the lines no longer pass behind the boxes of other nodes. Connections that go back run beside the columns and
+  below the nodes, each on its own line; one that goes past a column has its own room in it, with its name there.
+
 ## [0.45.0] - 2026-12-30
 
 ### Added

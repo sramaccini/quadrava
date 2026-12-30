@@ -1283,8 +1283,10 @@ each one is (the answer itself, or its `items`, without it).
 
 How the layout works (`layoutGraph`, a pure function): the start node goes in the first column, every other node in
 the column after the nearest node that leads to it; within a column the nodes are ordered to cross fewer connections.
-Connections that go back (to the same or an earlier column) are dashed arcs below the nodes, one lane each, with
-their names on their lane, below every box.
+Connections that go back (to the same or an earlier column) are dashed lines below the nodes, one lane each, with
+their names on their lane, below every box. No line passes behind the box of another node: a connection that goes back
+leaves from the bottom of its box and, when other boxes are below it in the column, goes down beside the column; one
+that goes past a column has its own room between the boxes, with its name there.
 
 Long texts: a node label goes on two lines (boxes are at most 220 px wide) and ends with «…» when it is longer still;
 the name of a connection is shortened after 30 characters. The whole text shows in the tooltip of the box or of the
