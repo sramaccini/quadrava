@@ -51,6 +51,7 @@ export * from './lib/data-table.component';
 export * from './lib/server-data-table.component';
 export * from './lib/tabs.component';
 export * from './lib/dialog-confirmation';
+export { keepFocusInside } from './lib/dialog-focus';
 export * from './lib/dialog-form';
 export * from './lib/view-dialog';
 export * from './lib/shortcut-help';

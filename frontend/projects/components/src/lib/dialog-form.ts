@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injectable, afterNextRender, inject } from '@angular/core';
 import { FormDialog, I18n, type FormDialogRequest } from 'core';
 import { NZ_MODAL_DATA, NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
-import { DialogOpener, returnFocus } from './dialog-focus';
+import { DialogOpener, keepFocusInside, returnFocus } from './dialog-focus';
 import { FormComponent } from './form.component';
 import { nextId } from './shared';
 
@@ -85,6 +85,7 @@ export class DialogForm extends FormDialog {
         // 'auto' would move it to the cross, so the next space closes the window.
         nzAutofocus: null,
       });
+      keepFocusInside(ref);
       ref.afterClose.subscribe(() => finish(false));
     });
   }

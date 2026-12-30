@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, inject } from '@angular/core';
+import type { NzModalRef } from 'ng-zorro-antd/modal';
 
 /** A menu of NG-ZORRO (nz-dropdown), drawn in the overlay container, outside the page; it disappears when an item is chosen. */
 const MENU = '.ant-dropdown';
@@ -9,6 +10,17 @@ const MENU_TRIGGER = '.ant-dropdown-trigger';
 const DIALOG = '.ant-modal-wrap';
 /** How long a disabled opener is waited for (its action is still running), in milliseconds. */
 const ENABLE_WAIT = 10_000;
+
+/**
+ * NG-ZORRO gives the focus to the window on the first frame of its opening. When the focus is already on something inside
+ * the window (a field the user has just reached) it stays there. To call right after the window is created.
+ */
+export function keepFocusInside(ref: NzModalRef): void {
+  const container = ref.containerInstance.getNativeElement();
+  container.focus = (options) => {
+    if (!container.contains(container.ownerDocument.activeElement)) HTMLElement.prototype.focus.call(container, options);
+  };
+}
 
 /**
  * Gives the focus back to `target` when a dialog closes. A button disabled while its action runs takes it as soon as it is

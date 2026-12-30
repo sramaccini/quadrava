@@ -24,6 +24,25 @@ test.describe('Windows: focus while opening', () => {
     await expect(dialog).toBeVisible();
   });
 
+  test('a field reached before the first frame of the window keeps the focus', async ({ page }) => {
+    await page.goto('/showcase/showcase-fields');
+    await page.getByRole('button', { name: 'New contact' }).waitFor();
+    // As soon as the field is in the page, before the browser draws a frame, the focus goes to it.
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        const field = document.querySelector<HTMLInputElement>('.lc-dialog-form lc-form input');
+        if (!field) return;
+        observer.disconnect();
+        field.focus();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    await page.getByRole('button', { name: 'New contact' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect.poll(() => dialog.locator('.ant-modal').evaluate((el) => el.getAnimations().length)).toBe(0);
+    await expect(dialog.getByLabel('Full name')).toBeFocused();
+  });
+
   test('when the user is not in the window yet, the focus goes inside it but not to the cross', async ({ page }) => {
     await page.goto('/showcase/showcase-fields');
     await page.getByRole('button', { name: 'New contact' }).click();

@@ -14,13 +14,15 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ### Added
 
-- `lc-badge` (`BadgeComponent`) in the components library: the badge of the tables.
+- `lc-badge` (`BadgeComponent`) and `keepFocusInside` in the components library.
 
 ### Fixed
 
 - `table`, `dataTable` and `serverDataTable`: a badge is at most 200 px wide, a longer text ends with «…» and the tooltip
   shows it whole, so that it no longer pushes the row actions out of view.
 - `graph`: when it is larger than its box it opens with the node of `highlight` in view.
+- `dialog`, `view` and screens opened in a window: the first frame of the window no longer takes the focus from a field
+  the user has already reached.
 
 ## [0.44.0] - 2026-12-23
 

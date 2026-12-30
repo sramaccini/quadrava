@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Injectable, inject } from '@angular/core';
 import { ScreenDialog, ScreenDialogHost, type ScreenDialogRequest } from 'core';
-import { VIEW_WIDTHS } from 'components';
+import { VIEW_WIDTHS, keepFocusInside } from 'components';
 import { NZ_MODAL_DATA, NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
 import { ScreenView } from './pages/screen-view.component';
 
@@ -68,6 +68,7 @@ export class DialogScreen extends ScreenDialog {
         // 'auto' would move it to the cross, so the next space closes the window.
         nzAutofocus: null,
       });
+      keepFocusInside(ref);
       ref.afterClose.subscribe(() => finish(false));
     });
   }

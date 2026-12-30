@@ -78,4 +78,17 @@ describe('dialog with a form (dialog step)', () => {
     expect(h.toasts).toEqual([]);
     await reopenable(h);
   });
+
+  it('a window that takes the focus leaves it in a field the user has already reached', async () => {
+    const h = await renderScreen({ components: [button], dataSources });
+    await open(h);
+    // NG-ZORRO calls focus() on the window on the first frame of its opening.
+    const window = dialog()!.closest<HTMLElement>('nz-modal-container')!;
+    window.focus();
+    expect(document.activeElement).toBe(window);
+    const textarea = dialog()!.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.focus();
+    window.focus();
+    expect(document.activeElement).toBe(textarea);
+  });
 });

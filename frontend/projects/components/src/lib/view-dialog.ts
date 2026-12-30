@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injectable, afterNextRe
 import { NodeHostComponent, ViewDialog, type ViewDialogRequest } from 'core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NZ_MODAL_DATA, NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
-import { DialogOpener, returnFocus } from './dialog-focus';
+import { DialogOpener, keepFocusInside, returnFocus } from './dialog-focus';
 import { nextId } from './shared';
 
 interface ViewData {
@@ -87,6 +87,7 @@ export class DialogView extends ViewDialog {
         // 'auto' would move it to the cross, so the next space closes the window.
         nzAutofocus: null,
       });
+      keepFocusInside(ref);
       ref.afterClose.subscribe(() => close());
     });
   }
