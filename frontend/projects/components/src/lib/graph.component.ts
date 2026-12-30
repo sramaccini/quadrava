@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { I18n, type ScreenRuntime, type Scope } from 'core';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import type { GraphNode, Tone } from 'schema';
 import { BusyComponent } from './busy.component';
 import { TONE_COLORS, TONE_TEXT } from './display.component';
-import { EDGE_LABEL_CHARS, GRAPH_NODE_HEIGHT, layoutGraph, nodeLines, readGraph, shortened, type GraphItem } from './graph-layout';
+import { EDGE_LABEL_CHARS, GRAPH_NODE_HEIGHT, layoutGraph, nodeLines, readGraph, scrollToShow, shortened, type GraphItem } from './graph-layout';
 import { nextId } from './shared';
 
 const ZOOMS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2];
@@ -17,7 +17,8 @@ const LINE = 15;
 /**
  * Nodes and edges read from a data source and laid out from left to right (`layoutGraph`), for example the statuses of a
  * workflow and its transitions. A node can be highlighted (the current status) and one marked as the start; edges from
- * any node start from a small «any» marker. Zoom and the labels of the edges are in a toolbar; screen readers get the
+ * any node start from a small «any» marker. When the graph is larger than its box, it opens with the highlighted node in
+ * view. Zoom and the labels of the edges are in a toolbar; screen readers get the
  * same graph as two lists, nodes and connections.
  */
 @Component({
@@ -62,7 +63,7 @@ const LINE = 15;
               <button nz-button nzSize="small" type="button" [attr.aria-pressed]="labels()" (click)="labels.set(!labels())">{{ i18n.t('lc.graphEdgeLabels') }}</button>
             }
           </div>
-          <div class="canvas" [style.height.px]="height()">
+          <div #canvas class="canvas" [style.height.px]="height()">
             <svg [attr.width]="layout().width * zoom()" [attr.height]="layout().height * zoom()" [attr.viewBox]="'0 0 ' + layout().width + ' ' + layout().height" aria-hidden="true" focusable="false">
               <defs>
                 <marker [attr.id]="arrowId" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -154,6 +155,24 @@ export class GraphComponent {
   protected readonly highlight = computed(() => this.resolved(this.node().highlight));
   protected readonly start = computed(() => this.resolved(this.node().start));
   protected readonly caption = computed(() => (this.node().caption ? this.runtime().text(this.node().caption!, this.scope()) : ''));
+
+  private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
+  /** The highlighted node already brought into view: a new read of the source or the zoom do not move the drawing. */
+  private shownKey: string | null = null;
+
+  constructor() {
+    // A graph larger than its box opens with the highlighted node in view: only the box scrolls, not the page.
+    afterRenderEffect(() => {
+      const canvas = this.canvas()?.nativeElement;
+      const key = this.highlight();
+      const placed = this.layout().nodes.find((n) => n.key === key);
+      if (!canvas || !placed || key === this.shownKey) return;
+      this.shownKey = key;
+      const zoom = untracked(this.zoom);
+      canvas.scrollLeft = scrollToShow(placed.x * zoom, placed.width * zoom, canvas.clientWidth);
+      canvas.scrollTop = scrollToShow(placed.y * zoom, placed.height * zoom, canvas.clientHeight);
+    });
+  }
 
   protected item(key: string): GraphItem {
     return this.items().get(key)!;

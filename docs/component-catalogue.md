@@ -1276,7 +1276,7 @@ each one is (the answer itself, or its `items`, without it).
 | `highlight` | Key of the node to outline, usually an expression (the current status). |
 | `start` | Key of the first node, marked with a dot; without it the nodes that nobody reaches come first. |
 | `edgeLabels` | Whether the names of the connections are shown at first (`true` by default). |
-| `height` | Height of the drawing area (360 px by default); a larger graph scrolls inside it. |
+| `height` | Height of the drawing area (360 px by default); a larger graph scrolls inside it, and opens with the node of `highlight` in view. |
 | `caption` | Caption under the graph, also the name of the drawing for screen readers. |
 
 How the layout works (`layoutGraph`, a pure function): the start node goes in the first column, every other node in

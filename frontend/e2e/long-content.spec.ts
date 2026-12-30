@@ -23,4 +23,38 @@ test.describe('Long content', () => {
     await badge.hover();
     await expect(page.locator('.ant-tooltip')).toBeVisible();
   });
+
+  test('a graph wider than its box opens with the current node in view, without moving the page or the focus', async ({ page }) => {
+    await page.setViewportSize({ width: 420, height: 800 });
+    await page.goto('/showcase/showcase-tasks');
+    const status = page.locator('[data-node-id="task-status"] button').first();
+    // The task goes to its last status, in the last column of the graph.
+    for (const move of ['Start', 'Finish']) {
+      await status.click();
+      await page.getByRole('menuitem', { name: move }).click();
+      await expect(page.getByRole('menu')).toHaveCount(0);
+    }
+    await expect(status).toContainText('Done');
+    await status.click();
+    // An open window blocks the scrolling of the page and resets scrollY: the place of a button of the page tells more.
+    const place = () => status.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const before = await place();
+    await page.getByRole('menuitem', { name: 'View the workflow' }).click();
+    const dialog = page.getByRole('dialog');
+    const canvas = dialog.locator('lc-graph .canvas');
+    await expect(canvas).toBeVisible();
+    await expect.poll(() => canvas.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    await expect
+      .poll(() =>
+        canvas.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const node = el.querySelector('g.current rect')!.getBoundingClientRect();
+          return node.left >= box.left && node.right <= box.right && node.top >= box.top && node.bottom <= box.bottom;
+        }),
+      )
+      .toBe(true);
+    expect(await canvas.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    expect(await place()).toBe(before);
+    expect(await canvas.evaluate((el) => el.contains(document.activeElement))).toBe(false);
+  });
 });

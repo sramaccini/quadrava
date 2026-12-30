@@ -1,5 +1,5 @@
 import type { NodeDefinition } from 'schema';
-import { layoutGraph, nodeLines, readGraph, type GraphLayoutEdge } from './graph-layout';
+import { layoutGraph, nodeLines, readGraph, scrollToShow, type GraphLayoutEdge } from './graph-layout';
 import { plain, renderScreen, type ScreenHarness } from './screen-testing';
 
 const box = (...keys: string[]) => keys.map((key) => ({ key, width: 100 }));
@@ -205,6 +205,30 @@ describe('graph', () => {
     const h = await renderScreen({ components: [node({ edgeLabels: false })], dataSources, respond });
     await h.until(() => !!svg(h), 'drawn');
     expect(svg(h)!.querySelectorAll('text.edge-label').length).toBe(0);
+  });
+
+  it('opens with the highlighted node in the middle when the graph is larger than its box, and leaves the drawing where the user puts it', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+    try {
+      const h = await renderScreen({ components: [node({ highlight: '{{ "done" }}' })], dataSources, respond });
+      await h.until(() => !!svg(h), 'drawn');
+      const canvas = h.el.querySelector<HTMLElement>('lc-graph .canvas')!;
+      const box = svg(h)!.querySelector('g.current rect')!;
+      const middle = Number(box.getAttribute('x')) + Number(box.getAttribute('width')) / 2;
+      expect(Math.abs(canvas.scrollLeft + 100 - middle)).toBeLessThanOrEqual(1);
+      canvas.scrollLeft = 5;
+      tool(h, 'Zoom in').click();
+      await h.settle();
+      expect(canvas.scrollLeft).toBe(5);
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  it('scrollToShow: nothing to scroll when the stretch is already in view, otherwise it goes in the middle', () => {
+    expect(scrollToShow(20, 100, 200)).toBe(0);
+    expect(scrollToShow(500, 100, 200)).toBe(450);
+    expect(scrollToShow(150, 100, 200)).toBe(100);
   });
 
   it('says when there is nothing to draw', async () => {

@@ -268,6 +268,14 @@ export interface GraphItem {
   tone: Tone;
 }
 
+/**
+ * Where to scroll an axis of the drawing so that a stretch of it is in view: 0 when it already is from the start,
+ * otherwise with the stretch in the middle.
+ */
+export function scrollToShow(start: number, length: number, room: number): number {
+  return start + length <= room ? 0 : Math.max(0, Math.round(start + length / 2 - room / 2));
+}
+
 /** The nodes and edges of a `graph` read from the answer of its data source. */
 export function readGraph(data: unknown, spec: Pick<GraphNode, 'nodes' | 'edges'>, translate: (key: string, fallback: string) => string): { nodes: GraphItem[]; edges: GraphLayoutEdge[] } {
   const list = (field: string | undefined): Record<string, unknown>[] => {
