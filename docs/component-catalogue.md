@@ -1282,7 +1282,9 @@ each one is (the answer itself, or its `items`, without it).
 | `caption` | Caption under the graph, also the name of the drawing for screen readers. |
 
 How the layout works (`layoutGraph`, a pure function): the start node goes in the first column, every other node in
-the column after the nearest node that leads to it; within a column the nodes are ordered to cross fewer connections.
+a column after the nodes that lead forward to it, so that «Done» comes last also when a status has a shortcut to it. The
+order of the nodes in the data tells which way is forward when the distance from the start does not: list the statuses
+in the order of the work. Within a column the nodes are ordered to cross fewer connections.
 Connections that go back (to the same or an earlier column) are dashed lines below the nodes, one lane each, with
 their names on their lane, below every box. No line passes behind the box of another node: a connection that goes back
 leaves from the bottom of its box and, when other boxes are below it in the column, goes down beside the column; one

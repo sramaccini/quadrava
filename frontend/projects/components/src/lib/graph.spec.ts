@@ -33,6 +33,17 @@ describe('graph layout', () => {
     expect(layout.height).toBeGreaterThan(Math.max(...back.map((e) => e.labelY)));
   });
 
+  it('puts a node after every node that leads forward to it, so that the last status of a workflow comes last', () => {
+    const column = (keys: string[], edges: [string, string][], start = 'todo') => Object.fromEntries(layoutGraph(box(...keys), edges.map(([from, to]) => ({ from, to })), { start }).nodes.map((n) => [n.key, n.layer]));
+    // From doing there is a shortcut to done, which also comes after review and ready.
+    const edges: [string, string][] = [['todo', 'doing'], ['doing', 'done'], ['doing', 'review'], ['review', 'ready'], ['ready', 'done'], ['done', 'review'], ['done', 'doing'], ['done', 'todo']];
+    expect(column(['todo', 'doing', 'review', 'ready', 'done'], edges)).toEqual({ todo: 0, doing: 1, review: 2, ready: 3, done: 4 });
+    // Listed before ready, done stays near doing: the order of the nodes tells which way is forward.
+    expect(column(['todo', 'doing', 'done', 'review', 'ready'], edges.slice(0, 5))).toEqual({ todo: 0, doing: 1, done: 2, review: 2, ready: 3 });
+    // The start stays first also when it is listed last; a cycle does not push its nodes forever.
+    expect(column(['x', 'a', 'b', 'todo'], [['todo', 'a'], ['todo', 'b'], ['a', 'b'], ['b', 'a'], ['x', 'todo']])).toMatchObject({ todo: 0, a: 1, b: 2, x: 0 });
+  });
+
   it('an edge from any node starts from one marker above its node', () => {
     const layout = layoutGraph(box('a', 'b'), [{ from: 'a', to: 'b' }, { from: null, to: 'a' }, { from: null, to: 'a', label: 'again' }], { anyWidth: 40 });
     const a = layout.nodes.find((n) => n.key === 'a')!;
@@ -127,8 +138,8 @@ describe('lines and boxes', () => {
         .filter((n) => points.some(([x, y]) => x > n.x + 0.5 && x < n.x + n.width - 0.5 && y > n.y + 0.5 && y < n.y + n.height - 0.5))
         .map((n) => `${e.label} behind ${n.key}`);
     });
-  // The workflow of a real project: three statuses in the same column, all with a way back.
-  const statuses = [{ key: 'todo', width: 96 }, { key: 'progress', width: 107 }, { key: 'done', width: 96 }, { key: 'hold', width: 96 }, { key: 'review', width: 200 }, { key: 'ready', width: 143 }];
+  // The workflow of a real project: statuses in the same column with a way back, a shortcut to the last one.
+  const statuses = [{ key: 'todo', width: 96 }, { key: 'progress', width: 107 }, { key: 'hold', width: 96 }, { key: 'review', width: 200 }, { key: 'ready', width: 143 }, { key: 'done', width: 96 }];
   const transitions = [
     edge('todo', 'progress'), edge('progress', 'done'), edge('done', 'progress'), edge('progress', 'hold'), edge('hold', 'progress'),
     edge('progress', 'review'), edge('review', 'progress'), edge('review', 'ready'), edge('ready', 'done'),
@@ -136,8 +147,12 @@ describe('lines and boxes', () => {
 
   it.each([true, false])('no line passes behind a box when statuses of the same column have a way back (names shown: %s)', (labels) => {
     const layout = layoutGraph(statuses, transitions, { start: 'todo', labels });
-    expect(layout.nodes.filter((n) => n.layer === 2).length).toBe(3);
+    expect(layout.nodes.filter((n) => n.layer === 2).map((n) => n.key)).toEqual(['hold', 'review']);
     expect(crossings(layout)).toEqual([]);
+    // The same with the last status listed, and placed, beside the others.
+    const beside = layoutGraph([statuses[0], statuses[1], statuses[5], ...statuses.slice(2, 5)], transitions, { start: 'todo', labels });
+    expect(beside.nodes.filter((n) => n.layer === 2).length).toBe(3);
+    expect(crossings(beside)).toEqual([]);
   });
 
   it('an edge that goes past a column passes between its boxes, with its name clear of them', () => {

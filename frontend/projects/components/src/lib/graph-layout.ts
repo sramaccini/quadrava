@@ -105,6 +105,37 @@ function roundedPath(points: readonly (readonly [number, number])[]): string {
   return `${path} L ${round(x)} ${round(y)}`;
 }
 
+/**
+ * The column of every node, from its distance from the start (`distance`, the keys in the order of the data). An edge to a
+ * node farther from the start goes forward; so does one to a node listed after its own, unless it closes a cycle or leads
+ * to the start. A node goes after every node that leads forward to it, so that the last status of a workflow comes last
+ * also when it has a shortcut.
+ */
+function columnsOf(keys: readonly string[], distance: ReadonlyMap<string, number>, edges: readonly GraphLayoutEdge[], start: string | null): Map<string, number> {
+  const before = new Map<string, Set<string>>(keys.map((key) => [key, new Set()]));
+  const order = new Map(keys.map((key, i) => [key, i]));
+  /** Whether `key` comes, also through other nodes, after `earlier`. */
+  const follows = (key: string, earlier: string, seen = new Set<string>()): boolean =>
+    key === earlier || [...before.get(key)!].some((k) => !seen.has(k) && follows(k, earlier, seen.add(k)));
+  const rest: { from: string; to: string }[] = [];
+  for (const { from, to } of edges) {
+    if (from === null || from === to) continue;
+    if (distance.get(to)! > distance.get(from)!) before.get(to)!.add(from);
+    else if (to !== start && order.get(to)! > order.get(from)!) rest.push({ from, to });
+  }
+  for (const { from, to } of rest) if (!follows(from, to)) before.get(to)!.add(from);
+  const column = new Map<string, number>();
+  const place = (key: string): number => {
+    const known = column.get(key);
+    if (known !== undefined) return known;
+    const at = Math.max(-1, ...[...before.get(key)!].map(place)) + 1;
+    column.set(key, at);
+    return at;
+  };
+  keys.forEach(place);
+  return column;
+}
+
 /** Characters on a line of a node label (13 px, at most 220 px wide with its padding). */
 export const NODE_LINE_CHARS = 26;
 
@@ -129,8 +160,7 @@ export function nodeLines(label: string, max = NODE_LINE_CHARS): string[] {
 
 /**
  * Lays out a directed graph from left to right, in columns (layers): the start node (or the nodes without incoming
- * edges) in the first column, every other node in the column after the nearest node that leads to it, as a
- * breadth-first visit. Within a column the nodes are ordered by the mean position of the nodes they come from, to
+ * edges) in the first column, every other node after the nodes that lead forward to it (`columnsOf`). Within a column the nodes are ordered by the mean position of the nodes they come from, to
  * cross fewer edges. No edge passes behind the box of another node: one that goes past a column has its own room in it,
  * and one that goes back leaves from the bottom of its node, goes down beside the column when other nodes are below,
  * runs in its own lane below every node and goes up the same way. Edges from any node start from a small marker above
@@ -149,19 +179,19 @@ export function layoutGraph(nodes: readonly GraphLayoutNode[], edges: readonly G
     incoming.set(e.to, incoming.get(e.to)! + 1);
   }
 
-  // Columns: breadth-first from the start, then from the nodes nobody reaches, then from whatever is left (cycles).
-  const layer = new Map<string, number>();
+  // Distances: breadth-first from the start, then from the nodes nobody reaches, then from whatever is left (cycles).
+  const distance = new Map<string, number>();
   const visitOrder: string[] = [];
   const visit = (root: string): void => {
-    if (layer.has(root)) return;
-    layer.set(root, 0);
+    if (distance.has(root)) return;
+    distance.set(root, 0);
     const queue = [root];
     while (queue.length) {
       const key = queue.shift()!;
       visitOrder.push(key);
       for (const next of out.get(key)!) {
-        if (layer.has(next)) continue;
-        layer.set(next, layer.get(key)! + 1);
+        if (distance.has(next)) continue;
+        distance.set(next, distance.get(key)! + 1);
         queue.push(next);
       }
     }
@@ -171,6 +201,7 @@ export function layoutGraph(nodes: readonly GraphLayoutNode[], edges: readonly G
   for (const key of keys) if (incoming.get(key) === 0) visit(key);
   for (const key of keys) visit(key);
 
+  const layer = columnsOf(keys, distance, valid, start);
   const columns: string[][] = [];
   for (const key of visitOrder) (columns[layer.get(key)!] ??= []).push(key);
   // An edge that goes past some columns takes a place in each of them, like a node without a box.

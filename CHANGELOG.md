@@ -12,6 +12,12 @@ How to release: DEVELOPMENT-GUIDE, «Releasing a version».
 
 ## [Unreleased]
 
+### Changed
+
+- `graph`: a node goes in a column after all the nodes that lead forward to it, no longer after the nearest one, so that
+  the last status of a workflow comes last also when there is a shortcut to it. When the distance from the start does not
+  tell which way is forward, the order of the nodes in the data does.
+
 ### Fixed
 
 - `graph`: the lines no longer pass behind the boxes of other nodes. Connections that go back run beside the columns and
